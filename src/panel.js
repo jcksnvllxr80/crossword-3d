@@ -148,14 +148,45 @@ export function createPanel({ els, model, state, on }) {
     return slot.cells.every(ci => state.entries[ci]);
   }
 
+  // Overview: the sheet becomes a table of contents — one row per pass
+  // with its ink, its name, and how much of it is already printed.
+  function renderPassList() {
+    const throughCount = model.slots.filter(s => s.dir === 'z').length;
+    const intro = document.createElement('p');
+    intro.className = 'sheet-sub pass-intro';
+    intro.textContent = `Five passes, one cube — ${throughCount} through words pin them together.`;
+    els.clues.appendChild(intro);
+
+    for (let i = 0; i < model.size; i++) {
+      const slots = model.slots.filter(s => s.dir !== 'z' && s.z === i);
+      const done = slots.filter(slotDone).length;
+      const row = document.createElement('button');
+      row.className = 'pass-row';
+      row.style.setProperty('--dotc', `var(--p${i}a)`);
+
+      const dot = document.createElement('span');
+      dot.className = 'pass-dot';
+      const name = document.createElement('span');
+      name.className = 'pass-name';
+      name.textContent = model.layerNames[i] ?? INKS[i].name;
+      const meta = document.createElement('span');
+      meta.className = 'pass-meta';
+      meta.textContent = `Pass ${i + 1} · ${INKS[i].name}`;
+      const progress = document.createElement('span');
+      progress.className = 'pass-progress';
+      progress.textContent = `${done}/${slots.length}`;
+
+      row.append(dot, name, meta, progress);
+      row.addEventListener('click', () => on.sliceSelect(i));
+      els.clues.appendChild(row);
+    }
+  }
+
   function renderClues(sel) {
     const { axis, index, slot } = sel;
     els.clues.textContent = '';
     if (index === null) {
-      const p = document.createElement('p');
-      p.className = 'sheet-sub';
-      p.textContent = 'Select a slice to see its clues — or click any tile on the cube.';
-      els.clues.appendChild(p);
+      renderPassList();
       return;
     }
     const { inU, inV, crossing, dirU, dirV } = sliceSlots(model, axis, index);
