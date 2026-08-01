@@ -338,6 +338,6 @@ els.sizeSlider.addEventListener('input', () => {
 });
 
 // Letter textures are stamped onto canvases; re-stamp once webfonts land.
-document.fonts.ready.then(() => scene.refresh());
+document.fonts.ready.then(() => scene.restamp());
 
 sync();

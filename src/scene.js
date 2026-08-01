@@ -267,6 +267,12 @@ export function createScene({ canvas, model, describeCell, onCellClick }) {
     setConfig,
     setFocus,
     setHighlight,
+    // Textures stamped before webfonts land are cached under unchanged keys,
+    // so a plain refresh() would be a cache hit — invalidate first.
+    restamp() {
+      factory.clear();
+      refresh();
+    },
     celebrate() {
       setFocus(null);
       controls.autoRotate = true;
