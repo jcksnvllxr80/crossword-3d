@@ -54,7 +54,7 @@
           <button class="ghost-btn" id="restack" title="Show the whole cube">Re-stack</button>
         </div>
         <div class="grid2d-wrap">
-          <div class="grid2d" id="grid2d" role="grid" aria-label="Layer grid"></div>
+          <div class="grid2d" id="grid2d" role="group" aria-label="Layer grid"></div>
         </div>
         <div class="active-clue" id="active-clue" hidden></div>
         <div class="sheet-actions">
@@ -68,10 +68,10 @@
       </aside>
     </main>
 
-    <div class="victory" id="victory" hidden>
+    <div class="victory" id="victory" role="dialog" aria-modal="true" aria-labelledby="victory-title" hidden>
       <div class="victory-card">
         <p class="victory-kicker">The run is complete</p>
-        <h2 class="victory-title">Solved</h2>
+        <h2 class="victory-title" id="victory-title">Solved</h2>
         <p class="victory-colophon" id="victory-colophon"></p>
         <button class="ink-btn" id="victory-close">Keep spinning</button>
       </div>

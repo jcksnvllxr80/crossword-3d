@@ -315,10 +315,12 @@ els.victoryClose.addEventListener('click', () => {
 
 // --- masthead controls --------------------------------------------------
 
+els.themeToggle.setAttribute('aria-pressed', String(settings.theme === 'dark'));
 els.themeToggle.addEventListener('click', () => {
   settings.theme = settings.theme === 'light' ? 'dark' : 'light';
   saveSettings(settings);
   applySettingsToDOM(settings);
+  els.themeToggle.setAttribute('aria-pressed', String(settings.theme === 'dark'));
   scene.setConfig({ themeId: settings.theme });
   sync();
 });
@@ -330,6 +332,7 @@ const fontBtns = FONTS.map(f => {
   btn.textContent = 'A';
   btn.title = f.name;
   btn.setAttribute('aria-label', `${f.name} typeface`);
+  btn.setAttribute('aria-pressed', 'false');
   btn.addEventListener('click', () => {
     settings.fontId = f.id;
     saveSettings(settings);
@@ -342,17 +345,23 @@ const fontBtns = FONTS.map(f => {
 });
 
 function renderFontBtns() {
-  fontBtns.forEach((btn, i) => btn.classList.toggle('active', FONTS[i].id === settings.fontId));
+  fontBtns.forEach((btn, i) => {
+    const active = FONTS[i].id === settings.fontId;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
 }
 renderFontBtns();
 
 els.sizeSlider.value = String(settings.sizeIdx);
 els.picaReadout.textContent = `${SIZES[settings.sizeIdx]} pt`;
+els.sizeSlider.setAttribute('aria-valuetext', `${SIZES[settings.sizeIdx]} pt`);
 els.sizeSlider.addEventListener('input', () => {
   settings.sizeIdx = Number(els.sizeSlider.value);
   saveSettings(settings);
   applySettingsToDOM(settings);
   els.picaReadout.textContent = `${SIZES[settings.sizeIdx]} pt`;
+  els.sizeSlider.setAttribute('aria-valuetext', `${SIZES[settings.sizeIdx]} pt`);
   scene.setConfig({ sizeIdx: settings.sizeIdx });
 });
 

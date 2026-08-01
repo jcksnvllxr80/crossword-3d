@@ -12,7 +12,9 @@
 
 :root[data-theme="light"] {
   --bg: #FAF6EE; --panel: #FFFCF5; --ink: #1A1714; --ink2: #6B6257;
-  --hairline: rgba(26, 23, 20, 0.12); --accent: #FF48B0; --block: #1A1714;
+  --hairline: color-mix(in srgb, var(--ink) 12%, transparent);
+  --stage-shadow: rgba(0, 0, 0, 0.16);
+  --accent: #FF48B0; --block: #1A1714;
   --tile-ink: #1A1714; --sel-ink: #1A1714;
   --p0t: #FFD6EA; --p0a: #FF48B0; --p1t: #FFE0C2; --p1a: #FF6C2F;
   --p2t: #FFF3B8; --p2a: #FFE800; --p3t: #CBEED3; --p3a: #00A95C;
@@ -22,7 +24,9 @@
 
 :root[data-theme="dark"] {
   --bg: #17141B; --panel: #211D26; --ink: #F4EDE0; --ink2: #9C9489;
-  --hairline: rgba(244, 237, 224, 0.14); --accent: #FF6EC0; --block: #F4EDE0;
+  --hairline: color-mix(in srgb, var(--ink) 14%, transparent);
+  --stage-shadow: color-mix(in srgb, var(--ink) 9%, transparent);
+  --accent: #FF6EC0; --block: #F4EDE0;
   --tile-ink: #F4EDE0; --sel-ink: #1A1714;
   --p0t: #52203D; --p0a: #FF6EC0; --p1t: #4E2A14; --p1a: #FF9147;
   --p2t: #4A3F12; --p2a: #FFD91A; --p3t: #143A26; --p3a: #2FC97C;
@@ -35,6 +39,7 @@
 html, body { height: 100%; }
 
 body {
+  display: flex; flex-direction: column; height: 100dvh;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-mono);
@@ -89,8 +94,10 @@ body {
 
 /* ---------- layout ---------- */
 
+/* Fills whatever the masthead leaves — no hardcoded header height, so a
+   wrapped two-row masthead can't break the layout. */
 .workbench {
-  display: flex; height: calc(100dvh - 57px);
+  display: flex; flex: 1; min-height: 0;
 }
 .stage {
   flex: 1; position: relative; min-width: 0;
@@ -100,7 +107,7 @@ body {
   position: absolute; left: 50%; bottom: 12%;
   width: 42%; height: 7%;
   transform: translateX(-50%);
-  background: radial-gradient(ellipse at center, rgba(0,0,0,0.16), transparent 70%);
+  background: radial-gradient(ellipse at center, var(--stage-shadow), transparent 70%);
   pointer-events: none;
 }
 .stage-hint {
@@ -180,21 +187,25 @@ body {
   color: var(--tile-ink);
   font-family: var(--font-tile);
   font-size: calc(var(--tile) * 0.52 * var(--tile-letter-scale));
-  font-weight: 600;
+  font-weight: var(--tile-weight, 600);
   display: flex; align-items: center; justify-content: center;
   cursor: pointer; padding: 0;
 }
 .cell2d:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:focus-visible, input:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
 .cell2d.block { background: var(--block); border-color: var(--block); cursor: default; }
 .cell2d.in-slot { box-shadow: inset 0 0 0 2px var(--tile-accent, var(--accent)); }
 .cell2d.active { background: var(--tile-accent, var(--accent)); color: var(--sel-ink); }
-.cell2d.wrong .letter { text-shadow: 2.5px 1.5px 0 var(--tile-err, var(--accent)); }
-.cell2d.active.wrong .letter { text-shadow: 2.5px 1.5px 0 var(--bg); }
+/* Ghost prints up-left of the true letter, matching the 3D tile textures. */
+.cell2d.wrong .letter { text-shadow: -2.5px -1.5px 0 var(--tile-err, var(--accent)); }
+.cell2d.active.wrong .letter { text-shadow: -2.5px -1.5px 0 var(--bg); }
 .cell2d .num {
   position: absolute; top: 2px; left: 4px;
   font-family: var(--font-mono);
-  font-size: calc(var(--tile) * 0.17); font-weight: 400;
-  opacity: 0.65; pointer-events: none;
+  font-size: calc(var(--tile) * 0.17); font-weight: 500;
+  opacity: 0.62; pointer-events: none;
 }
 .cell2d .reg-mark {
   position: absolute; top: 3px; right: 4px;
@@ -263,6 +274,8 @@ body {
 }
 .clue-item {
   display: flex; gap: 8px; align-items: baseline;
+  width: 100%; text-align: left;
+  background: none; border: none; color: var(--ink);
   font-family: var(--font-clue); font-style: italic;
   font-size: calc(14.5px * var(--type-scale));
   line-height: 1.4;

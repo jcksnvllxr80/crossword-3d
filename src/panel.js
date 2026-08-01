@@ -52,11 +52,14 @@ export function createPanel({ els, model, state, on }) {
 
   function renderControls({ axis, index }) {
     for (const btn of els.axisSwitch.children) {
-      btn.classList.toggle('active', btn.dataset.axis === axis);
+      const active = btn.dataset.axis === axis;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
     }
     layerBtns.forEach((btn, i) => {
       const active = i === index;
       btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
       btn.style.background = active ? `var(--p${i}a)` : '';
     });
   }
@@ -79,6 +82,9 @@ export function createPanel({ els, model, state, on }) {
 
   function renderGrid(sel) {
     const { axis, index, slot, cell } = sel;
+    // Rebuilding wipes DOM focus; restore it to the active cell afterwards
+    // so keyboard position survives every keystroke's re-render.
+    const focusWasInGrid = els.grid2d.contains(document.activeElement);
     els.grid2d.textContent = '';
     if (index === null) return;
     const grid = sliceGrid(model, axis, index);
@@ -119,6 +125,9 @@ export function createPanel({ els, model, state, on }) {
             `row ${c.y + 1} column ${c.x + 1} layer ${c.z + 1}` +
             (state.entries[ci] ? `, ${state.entries[ci]}` : ', empty'));
           btn.addEventListener('click', () => on.cellClick(ci));
+          if (focusWasInGrid && ci === cell) {
+            requestAnimationFrame(() => btn.focus({ preventScroll: true }));
+          }
         }
         els.grid2d.appendChild(btn);
       }
@@ -201,7 +210,7 @@ export function createPanel({ els, model, state, on }) {
       h.textContent = title;
       els.clues.appendChild(h);
       for (const s of slots) {
-        const item = document.createElement('div');
+        const item = document.createElement('button');
         item.className = 'clue-item';
         if (slot && s.id === slot.id) item.classList.add('active');
         if (slotDone(s)) item.classList.add('done');
