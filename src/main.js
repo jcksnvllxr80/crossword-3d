@@ -217,7 +217,16 @@ function cycleSlot(delta) {
 
 document.addEventListener('keydown', e => {
   const t = e.target;
-  if (t instanceof HTMLInputElement || t instanceof HTMLSelectElement || t instanceof HTMLTextAreaElement) return;
+  if (e.key === 'Escape' && !els.victory.hidden) {
+    e.preventDefault();
+    els.victory.hidden = true;
+    return;
+  }
+  // Native keyboard behavior wins on real controls (masthead, actions…).
+  // Grid cells are buttons too, but they ARE the puzzle surface.
+  if (t instanceof HTMLElement &&
+      t.closest('button, input, select, textarea, a, [tabindex]') &&
+      !t.closest('#grid2d')) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
 
   if (/^[a-zA-Z]$/.test(e.key)) {
@@ -238,7 +247,13 @@ document.addEventListener('keydown', e => {
       e.preventDefault();
       if (sel.cell !== null) selectCell(sel.cell, { toggle: true });
       break;
-    case 'Tab': e.preventDefault(); cycleSlot(e.shiftKey ? -1 : 1); break;
+    case 'Tab':
+      // Only claim Tab while solving; otherwise it moves DOM focus so the
+      // masthead and action buttons stay reachable by keyboard.
+      if (sel.cell === null && sel.slot === null) return;
+      e.preventDefault();
+      cycleSlot(e.shiftKey ? -1 : 1);
+      break;
     case '[': if (sel.index !== null && sel.index > 0) sliceSelect(sel.index - 1); break;
     case ']': if (sel.index !== null && sel.index < model.size - 1) sliceSelect(sel.index + 1); break;
     case 'Escape': restack(); break;
@@ -287,6 +302,7 @@ function maybeCelebrate() {
   const date = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
   els.victoryColophon.textContent = `${model.title} · ${date} · Edition 1 of 1`;
   els.victory.hidden = false;
+  els.victoryClose.focus();
   scene.celebrate();
 }
 
