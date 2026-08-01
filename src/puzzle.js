@@ -156,7 +156,13 @@ export function sliceSlots(model, axis, index) {
 
 // --- player state --------------------------------------------------------
 
-export function createState(model, storage = globalThis.localStorage) {
+export function createState(model, storageArg) {
+  // Even *reading* window.localStorage throws when site data is blocked —
+  // resolve it defensively so the app still boots (progress just won't save).
+  let storage = storageArg;
+  if (storage === undefined) {
+    try { storage = globalThis.localStorage; } catch { storage = null; }
+  }
   const key = `xw3d-progress:${model.title}`;
   const entries = new Array(model.cells.length).fill('');
   const wrong = new Set();
