@@ -17,6 +17,17 @@ All font choices, colors, spacing, and aesthetic direction are defined there.
 Do not deviate without explicit user approval.
 In QA mode, flag any code that doesn't match DESIGN.md.
 
+## Testing
+
+- `npm test` runs the Vitest suite in `test/`; `npm run validate` checks the
+  puzzle data against rules R1–R9. See TESTING.md for layers and conventions.
+- 100% test coverage is the goal — tests make vibe coding safe.
+- When writing new functions, write a corresponding test.
+- When fixing a bug, write a regression test.
+- When adding error handling, write a test that triggers the error.
+- When adding a conditional, write tests for BOTH paths.
+- Never commit code that makes existing tests fail.
+
 ## Skill routing
 
 When the user's request matches an available skill, invoke it via the Skill tool. When in doubt, invoke the skill.
