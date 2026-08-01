@@ -86,6 +86,10 @@ export class TileTextureFactory {
     return tex;
   }
 
+  get size() {
+    return this.cache.size;
+  }
+
   clear() {
     for (const tex of this.cache.values()) tex.dispose();
     this.cache.clear();

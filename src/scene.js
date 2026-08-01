@@ -95,6 +95,10 @@ export function createScene({ canvas, model, describeCell, onCellClick }) {
   // --- appearance -------------------------------------------------------
 
   function refresh(indices) {
+    // Long solve sessions mint textures for every letter combination tried;
+    // on a full refresh, reset an oversized cache — live tiles re-create
+    // their ~125 entries immediately, the rest are disposed.
+    if (!indices && factory.size > 600) factory.clear();
     const theme = THEMES[config.themeId];
     const list = indices ?? model.cells.map((_, i) => i);
     for (const ci of list) {
@@ -231,6 +235,7 @@ export function createScene({ canvas, model, describeCell, onCellClick }) {
     const el = canvas.parentElement;
     const w = el.clientWidth, h = el.clientHeight;
     if (!w || !h) return;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -282,6 +287,7 @@ export function createScene({ canvas, model, describeCell, onCellClick }) {
     },
     celebrate() {
       setFocus(null);
+      setHighlight(null, null);
       controls.autoRotate = true;
       controls.autoRotateSpeed = reducedMotion ? 0 : 2.6;
     },
