@@ -86,6 +86,7 @@ export function createPanel({ els, model, state, on }) {
     // so keyboard position survives every keystroke's re-render.
     const focusWasInGrid = els.grid2d.contains(document.activeElement);
     els.grid2d.textContent = '';
+    els.grid2d.style.gridTemplateColumns = `repeat(${model.size}, var(--tile))`;
     if (index === null) return;
     const grid = sliceGrid(model, axis, index);
     const slotCells = slot ? new Set(slot.cells) : new Set();
@@ -163,7 +164,7 @@ export function createPanel({ els, model, state, on }) {
     const throughCount = model.slots.filter(s => s.dir === 'z').length;
     const intro = document.createElement('p');
     intro.className = 'sheet-sub pass-intro';
-    intro.textContent = `Five passes, one cube — ${throughCount} through words pin them together.`;
+    intro.textContent = `${model.size} passes, one cube — ${throughCount} through words pin them together.`;
     els.clues.appendChild(intro);
 
     for (let i = 0; i < model.size; i++) {

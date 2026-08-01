@@ -40,15 +40,17 @@ export function createScene({ canvas, model, describeCell, onCellClick }) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-  camera.position.set(7.6, 5.4, 10.0);
+  // Camera distance scales with cube size so any edition fills the stage.
+  const sizeScale = Math.max(0.72, model.size / 5);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 60 * sizeScale);
+  camera.position.set(7.6, 5.4, 10.0).multiplyScalar(sizeScale);
 
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.enablePan = false;
-  controls.minDistance = 6;
-  controls.maxDistance = 18;
+  controls.minDistance = 6 * sizeScale;
+  controls.maxDistance = 18 * sizeScale;
   // The cube idles slowly until the visitor grabs it.
   controls.autoRotate = !reducedMotion;
   controls.autoRotateSpeed = 0.9;
@@ -60,7 +62,10 @@ export function createScene({ canvas, model, describeCell, onCellClick }) {
   const fill = new THREE.AmbientLight('#ffffff', 0.55);
   scene.add(hemi, key, fill);
 
-  const factory = new TileTextureFactory(renderer);
+  // Big cubes have thousands of tiles — drop per-tile texture resolution
+  // so GPU memory stays sane (tiles are smaller on screen anyway).
+  const texSize = model.size >= 10 ? 128 : model.size >= 7 ? 192 : 256;
+  const factory = new TileTextureFactory(renderer, texSize);
   const config = { themeId: 'light', fontId: 'press', sizeIdx: 1, axis: 'z' };
 
   const letterGeo = new RoundedBoxGeometry(0.94, 0.94, 0.94, 3, 0.09);
@@ -97,8 +102,8 @@ export function createScene({ canvas, model, describeCell, onCellClick }) {
   function refresh(indices) {
     // Long solve sessions mint textures for every letter combination tried;
     // on a full refresh, reset an oversized cache — live tiles re-create
-    // their ~125 entries immediately, the rest are disposed.
-    if (!indices && factory.size > 600) factory.clear();
+    // their entries immediately, the rest are disposed.
+    if (!indices && factory.size > Math.max(600, model.cells.length * 1.6)) factory.clear();
     const theme = THEMES[config.themeId];
     const list = indices ?? model.cells.map((_, i) => i);
     for (const ci of list) {

@@ -5,12 +5,11 @@
 import * as THREE from 'three';
 import { INKS, THEMES, fontById, SIZES } from './theme.js';
 
-const S = 256;
-
 export class TileTextureFactory {
-  constructor(renderer) {
+  constructor(renderer, texSize = 256) {
     this.cache = new Map();
     this.maxAniso = renderer.capabilities.getMaxAnisotropy();
+    this.S = texSize;
   }
 
   get({ letter, number, through, wrong, inkIdx, themeId, fontId, sizeIdx }) {
@@ -24,6 +23,8 @@ export class TileTextureFactory {
     const accent = ink.accent[themeId];
     const font = fontById(fontId);
 
+    const S = this.S;
+    const u = S / 256; // all drawing metrics were tuned at 256
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = S;
     const ctx = canvas.getContext('2d');
@@ -34,13 +35,13 @@ export class TileTextureFactory {
     // Hairline frame, like the trim edge of a printed card.
     ctx.strokeStyle = theme.tileInk;
     ctx.globalAlpha = 0.16;
-    ctx.lineWidth = 4;
-    roundRect(ctx, 7, 7, S - 14, S - 14, 24);
+    ctx.lineWidth = Math.max(2, 4 * u);
+    roundRect(ctx, 7 * u, 7 * u, S - 14 * u, S - 14 * u, 24 * u);
     ctx.stroke();
     ctx.globalAlpha = 1;
 
     if (letter) {
-      const px = Math.round(150 * (SIZES[sizeIdx] / 16) * font.letterScale);
+      const px = Math.round(150 * u * (SIZES[sizeIdx] / 16) * font.letterScale);
       ctx.font = `${font.weight} ${px}px ${font.css}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -48,9 +49,9 @@ export class TileTextureFactory {
       if (wrong) {
         // Ink misregistration: the letter prints twice, out of register.
         ctx.fillStyle = ink.err[themeId];
-        ctx.fillText(letter, cx - 9, cy - 6);
+        ctx.fillText(letter, cx - 9 * u, cy - 6 * u);
         ctx.fillStyle = theme.tileInk;
-        ctx.fillText(letter, cx + 5, cy + 3);
+        ctx.fillText(letter, cx + 5 * u, cy + 3 * u);
       } else {
         ctx.fillStyle = theme.tileInk;
         ctx.fillText(letter, cx, cy);
@@ -58,24 +59,24 @@ export class TileTextureFactory {
     }
 
     if (number) {
-      ctx.font = '500 34px "Azeret Mono", monospace';
+      ctx.font = `500 ${Math.max(14, Math.round(34 * u))}px "Azeret Mono", monospace`;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillStyle = theme.tileInk;
       ctx.globalAlpha = 0.62;
-      ctx.fillText(String(number), 16, 12);
+      ctx.fillText(String(number), 16 * u, 12 * u);
       ctx.globalAlpha = 1;
     }
 
     if (through) {
-      // Registration cross: this square is a pin that aligns all five passes.
-      const rx = S - 30, ry = 30, r = 13;
+      // Registration cross: this square is a pin aligning every pass.
+      const rx = S - 30 * u, ry = 30 * u, r = 13 * u;
       ctx.strokeStyle = accent;
-      ctx.lineWidth = 4;
+      ctx.lineWidth = Math.max(2, 4 * u);
       ctx.beginPath();
       ctx.arc(rx, ry, r, 0, Math.PI * 2);
-      ctx.moveTo(rx - r - 6, ry); ctx.lineTo(rx + r + 6, ry);
-      ctx.moveTo(rx, ry - r - 6); ctx.lineTo(rx, ry + r + 6);
+      ctx.moveTo(rx - r - 6 * u, ry); ctx.lineTo(rx + r + 6 * u, ry);
+      ctx.moveTo(rx, ry - r - 6 * u); ctx.lineTo(rx, ry + r + 6 * u);
       ctx.stroke();
     }
 

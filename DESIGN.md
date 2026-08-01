@@ -69,3 +69,5 @@
 | 2026-08-01 | AI mockups skipped | No OpenAI key configured; HTML preview page used instead (`~/.gstack/projects/crossword-3d/designs/overprint-preview.html`) |
 | 2026-08-01 | Kept slim header despite outside voice's zero-chrome pitch | User explicitly wants visible theme + font controls |
 | 2026-08-01 | Sound design + downloadable victory poster deferred | Stretch goals; not v1 |
+| 2026-08-01 | Ink palette extended to 15 drums | User wants cubes up to 15×15×15; drums 6–15 are real riso ink colors (Purple, Red, Teal, Flat Gold, Cornflower, Burgundy, Turquoise, Apricot, Violet, Raspberry) derived from the hand-tuned formula in theme.js; CSS pass vars now generated from JS tokens (closes the dual-source debt for pass colors) |
+| 2026-08-01 | "Print shop" section in the overview sheet | Size stepper + regeneration via Datamuse dictionary API (pattern search + definitions-as-clues), on-voice status lines ("Cutting stencils…", "The press jammed") |

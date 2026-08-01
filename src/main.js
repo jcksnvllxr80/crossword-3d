@@ -2,22 +2,47 @@ import './style.css';
 import { buildModel, createState, AXES } from './puzzle.js';
 import { createScene } from './scene.js';
 import { createPanel } from './panel.js';
-import { loadSettings, saveSettings, applySettingsToDOM, FONTS, SIZES } from './theme.js';
+import { loadSettings, saveSettings, applySettingsToDOM, applyInkVars, FONTS, SIZES } from './theme.js';
 import placeholder from './placeholder-puzzle.js';
 
-// The real dataset is generated into src/data/puzzle.json; fall back to
+// The curated dataset is generated into src/data/puzzle.json; fall back to
 // the placeholder so the app still boots before generation.
 const dataModules = import.meta.glob('./data/puzzle.json', { eager: true });
-const puzzleData = dataModules['./data/puzzle.json']?.default ?? placeholder;
+const curated = dataModules['./data/puzzle.json']?.default ?? placeholder;
+
+// A print-shop edition (freshly generated puzzle) takes over when present.
+function loadEdition() {
+  try {
+    const e = JSON.parse(localStorage.getItem('xw3d-edition') ?? 'null');
+    if (e && Number.isInteger(e.size) && e.size >= 3 && e.size <= 15 &&
+        typeof e.title === 'string' &&
+        Array.isArray(e.layers) && e.layers.length === e.size &&
+        Array.isArray(e.slots) && e.slots.length > 0) return e;
+  } catch { /* corrupt edition: fall through to curated */ }
+  return null;
+}
+const edition = loadEdition();
+const isEdition = edition !== null;
+const puzzleData = edition ?? curated;
 
 const model = buildModel(puzzleData);
 const state = createState(model);
 const settings = loadSettings();
 applySettingsToDOM(settings);
+applyInkVars(model.size, settings.theme);
+// Tiles shrink so any cube size fits the press sheet's width.
+document.documentElement.style.setProperty('--tile-max', `calc(378px / ${model.size})`);
 
 document.title = `Crossword 3D — ${model.title}`;
 
 const els = {
+  printShop: document.getElementById('print-shop'),
+  shopSize: document.getElementById('shop-size'),
+  sizeDown: document.getElementById('size-down'),
+  sizeUp: document.getElementById('size-up'),
+  printNew: document.getElementById('print-new'),
+  returnCurated: document.getElementById('return-curated'),
+  shopStatus: document.getElementById('shop-status'),
   colophon: document.getElementById('colophon'),
   fontBlocks: document.getElementById('font-blocks'),
   sizeSlider: document.getElementById('size-slider'),
@@ -43,7 +68,9 @@ const els = {
   victoryClose: document.getElementById('victory-close'),
 };
 
-els.colophon.textContent = `No. 001 · ${model.title}`;
+els.colophon.textContent = isEdition
+  ? `${model.size}×${model.size}×${model.size} · ${model.title}`
+  : `No. 001 · ${model.title}`;
 
 // --- selection state ----------------------------------------------------
 
@@ -82,6 +109,7 @@ const panel = createPanel({
 function sync() {
   panel.render(sel);
   els.revealCell.disabled = sel.cell === null;
+  els.printShop.hidden = sel.index !== null;
   scene.setFocus(sel.index);
   scene.setHighlight(new Set(sel.slot?.cells ?? []), sel.cell);
   scene.refresh();
@@ -320,6 +348,7 @@ els.themeToggle.addEventListener('click', () => {
   settings.theme = settings.theme === 'light' ? 'dark' : 'light';
   saveSettings(settings);
   applySettingsToDOM(settings);
+  applyInkVars(model.size, settings.theme);
   els.themeToggle.setAttribute('aria-pressed', String(settings.theme === 'dark'));
   scene.setConfig({ themeId: settings.theme });
   sync();
@@ -364,6 +393,96 @@ els.sizeSlider.addEventListener('input', () => {
   els.sizeSlider.setAttribute('aria-valuetext', `${SIZES[settings.sizeIdx]} pt`);
   scene.setConfig({ sizeIdx: settings.sizeIdx });
 });
+
+// --- print shop ---------------------------------------------------------
+
+const SHOP_TITLES = ['Second Pressing', 'Proof Copy', 'Overrun', 'Test Print', 'Late Edition', 'Bootleg', 'Special Run', 'Reprint'];
+const SHOP_STAGES = {
+  patterns: 'Cutting stencils…',
+  through: 'Setting the registration pins…',
+  layer: 'Printing passes…',
+  clues: 'Extracting clues from the dictionary…',
+};
+
+let shopSize = (() => {
+  const saved = Number(localStorage.getItem('xw3d-shop-size'));
+  return Number.isInteger(saved) && saved >= 3 && saved <= 15 ? saved : model.size;
+})();
+let printing = false;
+
+function renderShop() {
+  els.shopSize.textContent = `${shopSize}×${shopSize}×${shopSize}`;
+  els.sizeDown.disabled = printing || shopSize <= 3;
+  els.sizeUp.disabled = printing || shopSize >= 15;
+  els.printNew.disabled = printing;
+  els.returnCurated.hidden = !isEdition;
+}
+
+function shopStatus(text) {
+  els.shopStatus.textContent = text;
+}
+
+els.sizeDown.addEventListener('click', () => {
+  shopSize = Math.max(3, shopSize - 1);
+  try { localStorage.setItem('xw3d-shop-size', String(shopSize)); } catch { /* fine */ }
+  renderShop();
+});
+els.sizeUp.addEventListener('click', () => {
+  shopSize = Math.min(15, shopSize + 1);
+  try { localStorage.setItem('xw3d-shop-size', String(shopSize)); } catch { /* fine */ }
+  renderShop();
+});
+
+els.printNew.addEventListener('click', () => {
+  if (printing) return;
+  printing = true;
+  renderShop();
+  shopStatus('Warming up the press…');
+
+  const seed = Math.floor(Math.random() * 1e9);
+  const worker = new Worker(new URL('./gen-worker.js', import.meta.url), { type: 'module' });
+  const fail = msg => {
+    worker.terminate();
+    printing = false;
+    renderShop();
+    shopStatus(`The press jammed — ${msg}. Try again.`);
+  };
+  const timeout = setTimeout(() => fail('it timed out'), 300000);
+
+  worker.onmessage = e => {
+    const d = e.data;
+    if (d.type === 'progress') {
+      const line = SHOP_STAGES[d.stage] ?? 'Inking the drums…';
+      shopStatus(typeof d.detail === 'number' || typeof d.detail === 'string'
+        ? `${line.replace('…', '')} (${d.detail})…` : line);
+    } else if (d.type === 'done') {
+      clearTimeout(timeout);
+      const p = d.puzzle;
+      p.title = `${SHOP_TITLES[seed % SHOP_TITLES.length]} #${String(seed).padStart(4, '0').slice(-4)}`;
+      try {
+        localStorage.setItem('xw3d-edition', JSON.stringify(p));
+        location.reload();
+      } catch {
+        fail('the edition would not fit in storage');
+      }
+    } else if (d.type === 'error') {
+      clearTimeout(timeout);
+      fail(d.message);
+    }
+  };
+  worker.onerror = err => {
+    clearTimeout(timeout);
+    fail(err.message || 'the press broke');
+  };
+  worker.postMessage({ size: shopSize, seed });
+});
+
+els.returnCurated.addEventListener('click', () => {
+  localStorage.removeItem('xw3d-edition');
+  location.reload();
+});
+
+renderShop();
 
 // Letter textures are stamped onto canvases; re-stamp once webfonts land.
 document.fonts.ready.then(() => scene.restamp());

@@ -7,7 +7,8 @@
   --font-tile: "Azeret Mono", ui-monospace, monospace;
   --type-scale: 1;
   --tile-letter-scale: 1;
-  --tile: calc(54px * var(--type-scale));
+  /* --tile-max is set from JS per cube size so any edition fits the sheet */
+  --tile: min(calc(54px * var(--type-scale)), var(--tile-max, 999px));
 }
 
 :root[data-theme="light"] {
@@ -132,7 +133,7 @@ body {
 }
 .axis-btn:hover { border-color: var(--accent); color: var(--ink); }
 .axis-btn.active { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-.layer-tabs { display: flex; gap: 6px; align-items: center; }
+.layer-tabs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; max-width: 250px; }
 .layer-tab {
   position: relative;
   width: 34px; height: 34px; border-radius: 50%;
@@ -204,7 +205,7 @@ button:focus-visible, input:focus-visible {
 .cell2d .num {
   position: absolute; top: 2px; left: 4px;
   font-family: var(--font-mono);
-  font-size: calc(var(--tile) * 0.17); font-weight: 500;
+  font-size: max(calc(var(--tile) * 0.17), 7px); font-weight: 500;
   opacity: 0.62; pointer-events: none;
 }
 .cell2d .reg-mark {
@@ -292,6 +293,34 @@ button:focus-visible, input:focus-visible {
   font-size: 10.5px; color: var(--ink2); min-width: 34px; text-align: right;
 }
 .clue-item.active .tag { color: var(--ink); font-weight: 700; }
+
+/* ---------- print shop ---------- */
+
+.print-shop {
+  margin-top: 24px;
+  border-top: 1px solid var(--hairline);
+  padding-top: 14px;
+}
+.shop-title {
+  font-family: var(--font-mono); font-weight: 500; font-size: 10px;
+  letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink2);
+  margin-bottom: 4px;
+}
+.shop-row { display: flex; align-items: center; gap: 9px; margin: 10px 0; flex-wrap: wrap; }
+.shop-size {
+  font-family: var(--font-mono); font-size: 13px;
+  min-width: 76px; text-align: center;
+}
+.ghost-btn.step { width: 34px; padding: 8px 0; text-align: center; font-size: 13px; }
+.shop-status {
+  font-family: var(--font-clue); font-style: italic;
+  font-size: calc(13.5px * var(--type-scale));
+  min-height: 20px;
+}
+.shop-note {
+  font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--ink2); line-height: 1.7; margin-top: 6px;
+}
 
 /* ---------- victory ---------- */
 

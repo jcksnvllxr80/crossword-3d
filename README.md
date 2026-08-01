@@ -48,6 +48,17 @@ production build in `dist/`.
 autosaves to localStorage. Light/dark mode, four tile typefaces, and a
 14–21 pt size rule live in the masthead.
 
+## The print shop — choose a size, print a new puzzle
+
+The overview panel's **Print shop** regenerates the whole cube at any size
+from **3×3×3 to 15×15×15**. Generation runs in a web worker: it queries the
+[Datamuse](https://www.datamuse.com/api/) dictionary API with letter
+patterns (`sp=a??le`-style wildcard searches) to find words that fit each
+slot, and extracts each placed word's dictionary definition as its clue —
+so fresh editions need an internet connection. The curated *No. 001 — Core
+Sample* is always one click away via "Return to No. 001". Bigger cubes take
+noticeably longer to print; that's the constraint solver earning its keep.
+
 ## Puzzle data
 
 The puzzle lives in `src/data/puzzle.json`: five 5×5 grids (`#` = block) plus
