@@ -59,9 +59,27 @@ function usableDefs(defs) {
   return out;
 }
 
-export function createDatamuseProvider({ fetchImpl } = {}) {
+export function createDatamuseProvider({ fetchImpl, timeoutMs = 15000, retries = 1, onLookup } = {}) {
   const doFetch = fetchImpl ?? fetch.bind(globalThis);
   const cache = new Map();
+  let total = 0;
+
+  // A stalled connection must never hang generation: every request carries
+  // an abort timeout, with one retry for transient blips.
+  async function fetchRows(url) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const res = await doFetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+        if (!res.ok) throw new Error(`dictionary lookup failed (${res.status})`);
+        return await res.json();
+      } catch (err) {
+        const aborted = err?.name === 'AbortError' || err?.name === 'TimeoutError';
+        if (attempt >= retries) {
+          throw aborted ? new Error(`dictionary lookup timed out after ${timeoutMs}ms`) : err;
+        }
+      }
+    }
+  }
 
   return {
     async wordsMatching(pattern) {
@@ -70,9 +88,8 @@ export function createDatamuseProvider({ fetchImpl } = {}) {
       if (hit) return hit;
 
       const url = `${API}?sp=${encodeURIComponent(key.toLowerCase())}&md=df&max=1000`;
-      const res = await doFetch(url);
-      if (!res.ok) throw new Error(`dictionary lookup failed (${res.status})`);
-      const rows = await res.json();
+      const t0 = Date.now();
+      const rows = await fetchRows(url);
 
       const isSeed = !/[A-Z]/.test(key);
       const out = [];
@@ -103,6 +120,8 @@ export function createDatamuseProvider({ fetchImpl } = {}) {
       }
 
       cache.set(key, out);
+      total++;
+      onLookup?.({ pattern: key, words: out.length, ms: Date.now() - t0, total });
       return out;
     },
   };

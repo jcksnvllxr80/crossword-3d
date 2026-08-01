@@ -37,6 +37,7 @@ document.title = `Crossword 3D — ${model.title}`;
 
 const els = {
   printShop: document.getElementById('print-shop'),
+  printCancel: document.getElementById('print-cancel'),
   shopSize: document.getElementById('shop-size'),
   sizeDown: document.getElementById('size-down'),
   sizeUp: document.getElementById('size-up'),
@@ -397,12 +398,20 @@ els.sizeSlider.addEventListener('input', () => {
 // --- print shop ---------------------------------------------------------
 
 const SHOP_TITLES = ['Second Pressing', 'Proof Copy', 'Overrun', 'Test Print', 'Late Edition', 'Bootleg', 'Special Run', 'Reprint'];
-const SHOP_STAGES = {
-  patterns: 'Cutting stencils…',
-  through: 'Setting the registration pins…',
-  layer: 'Printing passes…',
-  clues: 'Extracting clues from the dictionary…',
-};
+
+function shopStageLine({ stage, detail }) {
+  switch (stage) {
+    case 'through': return 'Setting the registration pins…';
+    case 'patterns': return 'Cutting stencils…';
+    case 'layer':
+      return detail && typeof detail === 'object' && 'layer' in detail
+        ? `Printing pass ${detail.layer + 1} of ${detail.of}${detail.attempt > 1 ? ` · attempt ${detail.attempt}` : ''}…`
+        : 'Printing passes…';
+    case 'lookup': return `Consulting the dictionary — ${detail} lookups…`;
+    case 'clues': return 'Extracting clues from the dictionary…';
+    default: return 'Inking the drums…';
+  }
+}
 
 let shopSize = (() => {
   const saved = Number(localStorage.getItem('xw3d-shop-size'));
@@ -415,7 +424,8 @@ function renderShop() {
   els.sizeDown.disabled = printing || shopSize <= 3;
   els.sizeUp.disabled = printing || shopSize >= 15;
   els.printNew.disabled = printing;
-  els.returnCurated.hidden = !isEdition;
+  els.printCancel.hidden = !printing;
+  els.returnCurated.hidden = !isEdition || printing;
 }
 
 function shopStatus(text) {
@@ -433,6 +443,17 @@ els.sizeUp.addEventListener('click', () => {
   renderShop();
 });
 
+let activePress = null; // { worker, timeout } while a print is running
+
+function stopPress() {
+  if (!activePress) return;
+  clearTimeout(activePress.timeout);
+  activePress.worker.terminate();
+  activePress = null;
+  printing = false;
+  renderShop();
+}
+
 els.printNew.addEventListener('click', () => {
   if (printing) return;
   printing = true;
@@ -442,19 +463,16 @@ els.printNew.addEventListener('click', () => {
   const seed = Math.floor(Math.random() * 1e9);
   const worker = new Worker(new URL('./gen-worker.js', import.meta.url), { type: 'module' });
   const fail = msg => {
-    worker.terminate();
-    printing = false;
-    renderShop();
+    stopPress();
     shopStatus(`The press jammed — ${msg}. Try again.`);
   };
   const timeout = setTimeout(() => fail('it timed out'), shopSize >= 10 ? 600000 : 300000);
+  activePress = { worker, timeout };
 
   worker.onmessage = e => {
     const d = e.data;
     if (d.type === 'progress') {
-      const line = SHOP_STAGES[d.stage] ?? 'Inking the drums…';
-      shopStatus(typeof d.detail === 'number' || typeof d.detail === 'string'
-        ? `${line.replace('…', '')} (${d.detail})…` : line);
+      shopStatus(shopStageLine(d));
     } else if (d.type === 'done') {
       clearTimeout(timeout);
       const p = d.puzzle;
@@ -466,15 +484,18 @@ els.printNew.addEventListener('click', () => {
         fail('the edition would not fit in storage');
       }
     } else if (d.type === 'error') {
-      clearTimeout(timeout);
       fail(d.message);
     }
   };
   worker.onerror = err => {
-    clearTimeout(timeout);
     fail(err.message || 'the press broke');
   };
   worker.postMessage({ size: shopSize, seed });
+});
+
+els.printCancel.addEventListener('click', () => {
+  stopPress();
+  shopStatus('Press stopped — nothing was printed.');
 });
 
 els.returnCurated.addEventListener('click', () => {

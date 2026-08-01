@@ -67,6 +67,33 @@ describe('createDatamuseProvider', () => {
     expect(targeted.map(w => w.word)).toEqual(['CAT', 'ZUB', 'OYO']);
   });
 
+  it('aborts a stalled request instead of hanging forever', async () => {
+    // A fetch that never responds in time must reject, not spin — a single
+    // stalled connection used to hang puzzle generation permanently.
+    const fetchImpl = vi.fn((url, opts) => new Promise((resolve, reject) => {
+      const t = setTimeout(() => resolve(response([])), 5000);
+      opts?.signal?.addEventListener('abort', () => {
+        clearTimeout(t);
+        reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+      });
+    }));
+    const p = createDatamuseProvider({ fetchImpl, timeoutMs: 40, retries: 0 });
+    await expect(p.wordsMatching('C?B')).rejects.toThrow(/timed out/i);
+  }, 2000);
+
+  it('reports each network lookup through onLookup', async () => {
+    const fetchImpl = vi.fn(async () => response([{ word: 'cab', tags: ['f:9'], defs: ['n\ta taxi'] }]));
+    const seen = [];
+    const p = createDatamuseProvider({ fetchImpl, onLookup: info => seen.push(info) });
+    await p.wordsMatching('C?B');
+    await p.wordsMatching('c?b'); // cache hit: no second lookup event
+    expect(seen).toHaveLength(1);
+    expect(seen[0].pattern).toBe('C?B');
+    expect(seen[0].words).toBe(1);
+    expect(seen[0].total).toBe(1);
+    expect(typeof seen[0].ms).toBe('number');
+  });
+
   it('throws a readable error on HTTP failure', async () => {
     const fetchImpl = vi.fn(async () => ({ ok: false, status: 429 }));
     const p = createDatamuseProvider({ fetchImpl });
