@@ -245,9 +245,10 @@ export function createScene({ canvas, model, describeCell, onCellClick }) {
 
   // --- loop -------------------------------------------------------------
 
-  const clock = new THREE.Clock();
-  renderer.setAnimationLoop(() => {
-    const dt = Math.min(clock.getDelta(), 0.05);
+  let lastTime = 0;
+  renderer.setAnimationLoop(time => {
+    const dt = lastTime ? Math.min((time - lastTime) / 1000, 0.05) : 0.016;
+    lastTime = time;
     const k = reducedMotion ? 1 : Math.min(1, dt * 7);
 
     explodeCurrent += (explodeTarget - explodeCurrent) * k;

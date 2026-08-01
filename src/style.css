@@ -119,7 +119,7 @@ body {
 .axis-btn {
   font-family: var(--font-mono); font-size: 9.5px;
   letter-spacing: 0.12em; text-transform: uppercase;
-  padding: 6px 10px; border-radius: 999px;
+  padding: 8px 13px; border-radius: 999px;
   border: 1px solid var(--hairline); background: var(--panel);
   color: var(--ink2); cursor: pointer;
 }
@@ -128,7 +128,7 @@ body {
 .layer-tabs { display: flex; gap: 6px; align-items: center; }
 .layer-tab {
   position: relative;
-  width: 30px; height: 30px; border-radius: 50%;
+  width: 34px; height: 34px; border-radius: 50%;
   border: 1px solid var(--hairline); background: var(--panel); color: var(--ink);
   font-family: var(--font-mono); font-size: 12px; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
@@ -224,7 +224,8 @@ body {
 }
 .ink-btn { background: var(--ink); color: var(--bg); border: 1px solid var(--ink); }
 .ghost-btn { background: none; color: var(--ink); border: 1px solid var(--hairline); }
-.ink-btn:hover, .ghost-btn:hover { border-color: var(--accent); }
+.ink-btn:hover:not(:disabled), .ghost-btn:hover:not(:disabled) { border-color: var(--accent); }
+.ink-btn:disabled, .ghost-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .check-note { font-size: 10.5px; color: var(--ink2); font-family: var(--font-clue); font-style: italic; }
 
 .pass-intro { margin: 4px 0 12px; }

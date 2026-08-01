@@ -81,6 +81,7 @@ const panel = createPanel({
 
 function sync() {
   panel.render(sel);
+  els.revealCell.disabled = sel.cell === null;
   scene.setFocus(sel.index);
   scene.setHighlight(new Set(sel.slot?.cells ?? []), sel.cell);
   scene.refresh();
