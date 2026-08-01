@@ -163,7 +163,10 @@ body {
   color: var(--ink2); margin-top: 3px;
 }
 
-.grid2d-wrap { display: flex; justify-content: center; margin: 6px 0 12px; }
+.grid2d-wrap {
+  display: flex; justify-content: safe center;
+  overflow-x: auto; margin: 6px 0 12px;
+}
 .grid2d {
   display: grid;
   grid-template-columns: repeat(5, var(--tile));
@@ -279,7 +282,7 @@ body {
 
 /* ---------- responsive ---------- */
 
-@media (max-width: 860px) {
+@media (max-width: 910px) {
   body { overflow: auto; }
   .workbench { flex-direction: column; height: auto; }
   /* flex-basis 0 from flex:1 would collapse the stage in a column layout */

@@ -49,7 +49,9 @@ els.colophon.textContent = `No. 001 · ${model.title}`;
 
 const sel = { axis: 'z', index: null, slot: null, cell: null };
 let revealedAll = false;
-let celebrated = false;
+// A grid restored already-complete was revealed or solved in a past session —
+// never re-fire the celebration for it.
+let celebrated = state.isComplete();
 
 const scene = createScene({
   canvas: document.getElementById('scene'),
@@ -210,7 +212,7 @@ function selectFirstInSlice() {
 
 function cycleSlot(delta) {
   const slots = model.slots;
-  const from = sel.slot ? sel.slot.order : -1;
+  const from = sel.slot ? sel.slot.order : (delta < 0 ? 0 : -1);
   const next = slots[(from + delta + slots.length) % slots.length];
   selectSlot(next);
 }
