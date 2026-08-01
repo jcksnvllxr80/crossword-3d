@@ -73,6 +73,7 @@ export function applySettingsToDOM(settings) {
   root.dataset.theme = settings.theme;
   const font = fontById(settings.fontId);
   root.style.setProperty('--font-tile', font.css);
+  root.style.setProperty('--tile-weight', String(font.weight));
   root.style.setProperty('--tile-letter-scale', String(font.letterScale));
   root.style.setProperty('--type-scale', String(SIZES[settings.sizeIdx] / 16));
 }
