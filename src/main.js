@@ -447,7 +447,7 @@ els.printNew.addEventListener('click', () => {
     renderShop();
     shopStatus(`The press jammed — ${msg}. Try again.`);
   };
-  const timeout = setTimeout(() => fail('it timed out'), 300000);
+  const timeout = setTimeout(() => fail('it timed out'), shopSize >= 10 ? 600000 : 300000);
 
   worker.onmessage = e => {
     const d = e.data;

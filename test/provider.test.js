@@ -38,6 +38,35 @@ describe('createDatamuseProvider', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  it('drops initialism-only words and offensive-tagged defs, strips labels', async () => {
+    const fetchImpl = vi.fn(async () => response([
+      { word: 'maoc', tags: ['f:2.0'], defs: ['n\tInitialism of Maritime Analysis and Operations Centre.'] },
+      { word: 'soar', tags: ['f:2.0'], defs: ['v\t(intransitive) To fly high with little effort.'] },
+      { word: 'slur', tags: ['f:2.0'], defs: ['n\t(ethnic slur) something awful', 'n\tan insulting remark'] },
+    ]));
+    const p = createDatamuseProvider({ fetchImpl });
+    const out = await p.wordsMatching('????');
+    expect(out.map(w => w.word)).toEqual(['SOAR', 'SLUR']);
+    expect(out[0].def).toBe('v\tTo fly high with little effort.');
+    expect(out[1].def).toBe('n\tan insulting remark');
+  });
+
+  it('seed queries drop unknown/low-frequency and gazetteer-only words; targeted queries keep them', async () => {
+    const rows = [
+      { word: 'cat', tags: ['f:50.1'], defs: ['n\tA small domesticated feline.'] },
+      { word: 'zub', defs: ['n\tA thing without frequency data.'] },
+      { word: 'oyo', tags: ['f:0.01'], defs: ['n\tA rare thing.'] },
+      { word: 'ilo', tags: ['f:9.9'], defs: ['n\tA city in southern Peru.'] },
+    ];
+    const fetchImpl = vi.fn(async () => response(rows));
+    const seed = await createDatamuseProvider({ fetchImpl }).wordsMatching('???');
+    expect(seed.map(w => w.word)).toEqual(['CAT']);
+    // (the mock returns every row; the real API pre-filters by pattern)
+    // Targeted queries skip the frequency floor but never gazetteer words.
+    const targeted = await createDatamuseProvider({ fetchImpl }).wordsMatching('??O');
+    expect(targeted.map(w => w.word)).toEqual(['CAT', 'ZUB', 'OYO']);
+  });
+
   it('throws a readable error on HTTP failure', async () => {
     const fetchImpl = vi.fn(async () => ({ ok: false, status: 429 }));
     const p = createDatamuseProvider({ fetchImpl });
