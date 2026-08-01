@@ -1,0 +1,343 @@
+import './style.css';
+import { buildModel, createState, AXES } from './puzzle.js';
+import { createScene } from './scene.js';
+import { createPanel } from './panel.js';
+import { loadSettings, saveSettings, applySettingsToDOM, FONTS, SIZES } from './theme.js';
+import placeholder from './placeholder-puzzle.js';
+
+// The real dataset is generated into src/data/puzzle.json; fall back to
+// the placeholder so the app still boots before generation.
+const dataModules = import.meta.glob('./data/puzzle.json', { eager: true });
+const puzzleData = dataModules['./data/puzzle.json']?.default ?? placeholder;
+
+const model = buildModel(puzzleData);
+const state = createState(model);
+const settings = loadSettings();
+applySettingsToDOM(settings);
+
+document.title = `Crossword 3D — ${model.title}`;
+
+const els = {
+  colophon: document.getElementById('colophon'),
+  fontBlocks: document.getElementById('font-blocks'),
+  sizeSlider: document.getElementById('size-slider'),
+  picaReadout: document.getElementById('pica-readout'),
+  themeToggle: document.getElementById('theme-toggle'),
+  stageHint: document.getElementById('stage-hint'),
+  axisSwitch: document.getElementById('axis-switch'),
+  layerTabs: document.getElementById('layer-tabs'),
+  pressSheet: document.getElementById('press-sheet'),
+  sheetTitle: document.getElementById('sheet-title'),
+  sheetSub: document.getElementById('sheet-sub'),
+  restack: document.getElementById('restack'),
+  grid2d: document.getElementById('grid2d'),
+  activeClue: document.getElementById('active-clue'),
+  check: document.getElementById('check'),
+  revealCell: document.getElementById('reveal-cell'),
+  revealAll: document.getElementById('reveal-all'),
+  clearAll: document.getElementById('clear-all'),
+  checkNote: document.getElementById('check-note'),
+  clues: document.getElementById('clues'),
+  victory: document.getElementById('victory'),
+  victoryColophon: document.getElementById('victory-colophon'),
+  victoryClose: document.getElementById('victory-close'),
+};
+
+els.colophon.textContent = `No. 001 · ${model.title}`;
+
+// --- selection state ----------------------------------------------------
+
+const sel = { axis: 'z', index: null, slot: null, cell: null };
+let revealedAll = false;
+let celebrated = false;
+
+const scene = createScene({
+  canvas: document.getElementById('scene'),
+  model,
+  describeCell: ci => {
+    const c = model.cells[ci];
+    return {
+      letter: state.entries[ci] || null,
+      number: c.number,
+      through: c.through,
+      wrong: state.wrong.has(ci),
+    };
+  },
+  onCellClick: ci => selectCell(ci, { toggle: true }),
+});
+scene.setConfig({ themeId: settings.theme, fontId: settings.fontId, sizeIdx: settings.sizeIdx, axis: sel.axis });
+
+const panel = createPanel({
+  els, model, state,
+  on: {
+    axisChange,
+    sliceSelect,
+    cellClick: ci => selectCell(ci, { toggle: true }),
+    clueClick: selectSlot,
+  },
+});
+
+function sync() {
+  panel.render(sel);
+  scene.setFocus(sel.index);
+  scene.setHighlight(new Set(sel.slot?.cells ?? []), sel.cell);
+  scene.refresh();
+}
+
+// Order in which direction toggling cycles at a cell, per slice axis:
+// the two in-plane directions first, then the crossing one.
+function dirOrder() {
+  const { u, v } = AXES[sel.axis];
+  return [u, v, sel.axis];
+}
+
+function pickSlot(ci, { toggle = false, dirPref = null } = {}) {
+  const options = model.slotsOfCell(ci);
+  const order = dirOrder().filter(d => options[d]);
+  if (!order.length) return null;
+  if (toggle && sel.cell === ci && sel.slot) {
+    const i = order.indexOf(sel.slot.dir);
+    return options[order[(i + 1) % order.length]];
+  }
+  if (dirPref && options[dirPref]) return options[dirPref];
+  if (sel.slot && options[sel.slot.dir]) return options[sel.slot.dir];
+  return options[order[0]];
+}
+
+function selectCell(ci, opts = {}) {
+  const c = model.cells[ci];
+  if (c.block) return;
+  sel.slot = pickSlot(ci, opts);
+  sel.cell = ci;
+  sel.index = c[sel.axis];
+  els.stageHint.classList.add('hidden');
+  sync();
+}
+
+function selectSlot(slot) {
+  const firstEmpty = slot.cells.find(ci => !state.entries[ci]);
+  const target = firstEmpty ?? slot.cells[0];
+  sel.slot = slot;
+  sel.cell = target;
+  sel.index = model.cells[target][sel.axis];
+  sync();
+}
+
+function sliceSelect(i) {
+  sel.index = i;
+  if (sel.cell === null || model.cells[sel.cell][sel.axis] !== i) {
+    sel.slot = null;
+    sel.cell = null;
+  }
+  els.stageHint.classList.add('hidden');
+  sync();
+}
+
+function axisChange(axis) {
+  sel.axis = axis;
+  scene.setConfig({ axis });
+  sel.index = sel.cell !== null ? model.cells[sel.cell][axis] : null;
+  sync();
+}
+
+function restack() {
+  sel.index = null;
+  sel.slot = null;
+  sel.cell = null;
+  sync();
+}
+
+// --- typing -------------------------------------------------------------
+
+function moveInSlot(delta) {
+  if (!sel.slot || sel.cell === null) return false;
+  const pos = sel.slot.cells.indexOf(sel.cell);
+  const next = pos + delta;
+  if (next < 0 || next >= sel.slot.cells.length) return false;
+  sel.cell = sel.slot.cells[next];
+  sel.index = model.cells[sel.cell][sel.axis];
+  return true;
+}
+
+function placeLetter(letter) {
+  if (sel.cell === null) return;
+  state.set(sel.cell, letter);
+  moveInSlot(1);
+  sync();
+  maybeCelebrate();
+}
+
+function backspace() {
+  if (sel.cell === null) return;
+  if (state.entries[sel.cell]) {
+    state.set(sel.cell, '');
+  } else if (moveInSlot(-1)) {
+    state.set(sel.cell, '');
+  }
+  sync();
+}
+
+function moveInSlice(du, dv) {
+  if (sel.index === null) return;
+  const { u, v } = AXES[sel.axis];
+  const cur = sel.cell !== null ? model.cells[sel.cell] : null;
+  let ui = cur ? cur[u] : 0;
+  let vi = cur ? cur[v] : 0;
+  if (!cur) { selectFirstInSlice(); return; }
+  while (true) {
+    ui += du; vi += dv;
+    if (ui < 0 || vi < 0 || ui >= model.size || vi >= model.size) return;
+    const coord = { [sel.axis]: sel.index, [u]: ui, [v]: vi };
+    const ci = model.idx(coord.x, coord.y, coord.z);
+    if (!model.cells[ci].block) {
+      selectCell(ci, { dirPref: du !== 0 ? u : v });
+      return;
+    }
+  }
+}
+
+function selectFirstInSlice() {
+  if (sel.index === null) return;
+  const { u, v } = AXES[sel.axis];
+  for (let vi = 0; vi < model.size; vi++) {
+    for (let ui = 0; ui < model.size; ui++) {
+      const coord = { [sel.axis]: sel.index, [u]: ui, [v]: vi };
+      const ci = model.idx(coord.x, coord.y, coord.z);
+      if (!model.cells[ci].block) { selectCell(ci); return; }
+    }
+  }
+}
+
+function cycleSlot(delta) {
+  const slots = model.slots;
+  const from = sel.slot ? sel.slot.order : -1;
+  const next = slots[(from + delta + slots.length) % slots.length];
+  selectSlot(next);
+}
+
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if (t instanceof HTMLInputElement || t instanceof HTMLSelectElement || t instanceof HTMLTextAreaElement) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+  if (/^[a-zA-Z]$/.test(e.key)) {
+    e.preventDefault();
+    if (sel.index === null) return;
+    if (sel.cell === null) selectFirstInSlice();
+    placeLetter(e.key.toUpperCase());
+    return;
+  }
+  switch (e.key) {
+    case 'Backspace': e.preventDefault(); backspace(); break;
+    case 'ArrowLeft': e.preventDefault(); moveInSlice(-1, 0); break;
+    case 'ArrowRight': e.preventDefault(); moveInSlice(1, 0); break;
+    case 'ArrowUp': e.preventDefault(); moveInSlice(0, -1); break;
+    case 'ArrowDown': e.preventDefault(); moveInSlice(0, 1); break;
+    case ' ':
+    case 'Enter':
+      e.preventDefault();
+      if (sel.cell !== null) selectCell(sel.cell, { toggle: true });
+      break;
+    case 'Tab': e.preventDefault(); cycleSlot(e.shiftKey ? -1 : 1); break;
+    case '[': if (sel.index !== null && sel.index > 0) sliceSelect(sel.index - 1); break;
+    case ']': if (sel.index !== null && sel.index < model.size - 1) sliceSelect(sel.index + 1); break;
+    case 'Escape': restack(); break;
+  }
+});
+
+// --- actions ------------------------------------------------------------
+
+els.restack.addEventListener('click', restack);
+
+els.check.addEventListener('click', () => {
+  const { bad, filled } = state.check();
+  els.checkNote.textContent =
+    filled === 0 ? 'nothing printed yet'
+      : bad === 0 ? 'in register so far'
+        : `${bad} misprint${bad === 1 ? '' : 's'}`;
+  sync();
+});
+
+els.revealCell.addEventListener('click', () => {
+  if (sel.cell === null) return;
+  state.revealCell(sel.cell);
+  sync();
+  maybeCelebrate();
+});
+
+els.revealAll.addEventListener('click', () => {
+  if (!confirm('Reveal the entire puzzle?')) return;
+  revealedAll = true;
+  state.revealAll();
+  sync();
+});
+
+els.clearAll.addEventListener('click', () => {
+  if (!confirm('Clear all your letters?')) return;
+  revealedAll = false;
+  celebrated = false;
+  state.clearAll();
+  els.checkNote.textContent = '';
+  sync();
+});
+
+function maybeCelebrate() {
+  if (celebrated || revealedAll || !state.isComplete()) return;
+  celebrated = true;
+  const date = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  els.victoryColophon.textContent = `${model.title} · ${date} · Edition 1 of 1`;
+  els.victory.hidden = false;
+  scene.celebrate();
+}
+
+els.victoryClose.addEventListener('click', () => {
+  els.victory.hidden = true;
+});
+
+// --- masthead controls --------------------------------------------------
+
+els.themeToggle.addEventListener('click', () => {
+  settings.theme = settings.theme === 'light' ? 'dark' : 'light';
+  saveSettings(settings);
+  applySettingsToDOM(settings);
+  scene.setConfig({ themeId: settings.theme });
+  sync();
+});
+
+const fontBtns = FONTS.map(f => {
+  const btn = document.createElement('button');
+  btn.className = 'font-block';
+  btn.style.fontFamily = f.css;
+  btn.textContent = 'A';
+  btn.title = f.name;
+  btn.setAttribute('aria-label', `${f.name} typeface`);
+  btn.addEventListener('click', () => {
+    settings.fontId = f.id;
+    saveSettings(settings);
+    applySettingsToDOM(settings);
+    scene.setConfig({ fontId: f.id });
+    renderFontBtns();
+  });
+  els.fontBlocks.appendChild(btn);
+  return btn;
+});
+
+function renderFontBtns() {
+  fontBtns.forEach((btn, i) => btn.classList.toggle('active', FONTS[i].id === settings.fontId));
+}
+renderFontBtns();
+
+els.sizeSlider.value = String(settings.sizeIdx);
+els.picaReadout.textContent = `${SIZES[settings.sizeIdx]} pt`;
+els.sizeSlider.addEventListener('input', () => {
+  settings.sizeIdx = Number(els.sizeSlider.value);
+  saveSettings(settings);
+  applySettingsToDOM(settings);
+  els.picaReadout.textContent = `${SIZES[settings.sizeIdx]} pt`;
+  scene.setConfig({ sizeIdx: settings.sizeIdx });
+});
+
+// Letter textures are stamped onto canvases; re-stamp once webfonts land.
+document.fonts.ready.then(() => scene.refresh());
+
+sync();

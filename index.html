@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Crossword 3D — Five Passes</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='9' y='9' width='21' height='21' rx='5' fill='%230078BF'/%3E%3Crect x='5.5' y='5.5' width='21' height='21' rx='5' fill='%23FFE800'/%3E%3Crect x='2' y='2' width='21' height='21' rx='5' fill='%23FF48B0'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..900&family=Newsreader:ital,opsz,wght@1,6..72,400..600&family=Azeret+Mono:wght@400..700&family=Instrument+Serif&family=Bricolage+Grotesque:wght@400..700&family=VT323&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="masthead-brand">
+        <h1 class="wordmark">Crossword&nbsp;3D</h1>
+        <p class="colophon" id="colophon">No. 001 · Five Passes</p>
+      </div>
+      <div class="masthead-controls">
+        <div class="type-case" role="group" aria-label="Typeface">
+          <span class="control-label">Face</span>
+          <div class="font-blocks" id="font-blocks"></div>
+        </div>
+        <div class="pica-rule" role="group" aria-label="Type size">
+          <span class="control-label">Size</span>
+          <input type="range" id="size-slider" min="0" max="3" step="1" value="1" aria-label="Font size" />
+          <span class="pica-readout" id="pica-readout">16 pt</span>
+        </div>
+        <button class="theme-toggle" id="theme-toggle" aria-label="Toggle light and dark mode">
+          <span class="theme-toggle-dot" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workbench">
+      <section class="stage" id="stage" aria-label="Puzzle cube">
+        <div class="stage-shadow" aria-hidden="true"></div>
+        <canvas id="scene"></canvas>
+        <p class="stage-hint" id="stage-hint">drag to spin · click a tile to pull its layer</p>
+        <div class="slice-controls">
+          <div class="axis-switch" id="axis-switch" role="group" aria-label="Slice direction"></div>
+          <div class="layer-tabs" id="layer-tabs" role="group" aria-label="Layer"></div>
+        </div>
+      </section>
+
+      <aside class="press-sheet" id="press-sheet" aria-label="Layer sheet">
+        <div class="sheet-head">
+          <div>
+            <h2 class="sheet-title" id="sheet-title">The full run</h2>
+            <p class="sheet-sub" id="sheet-sub">Pick a pass to start printing</p>
+          </div>
+          <button class="ghost-btn" id="restack" title="Show the whole cube">Re-stack</button>
+        </div>
+        <div class="grid2d-wrap">
+          <div class="grid2d" id="grid2d" role="grid" aria-label="Layer grid"></div>
+        </div>
+        <div class="active-clue" id="active-clue" hidden></div>
+        <div class="sheet-actions">
+          <button class="ink-btn" id="check">Check</button>
+          <button class="ghost-btn" id="reveal-cell">Reveal square</button>
+          <button class="ghost-btn" id="reveal-all">Reveal all</button>
+          <button class="ghost-btn" id="clear-all">Clear</button>
+          <span class="check-note" id="check-note" role="status"></span>
+        </div>
+        <div class="clues" id="clues"></div>
+      </aside>
+    </main>
+
+    <div class="victory" id="victory" hidden>
+      <div class="victory-card">
+        <p class="victory-kicker">The run is complete</p>
+        <h2 class="victory-title">Solved</h2>
+        <p class="victory-colophon" id="victory-colophon"></p>
+        <button class="ink-btn" id="victory-close">Keep spinning</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

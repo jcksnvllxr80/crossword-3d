@@ -1,0 +1,535 @@
+{
+  "title": "Core Sample",
+  "size": 5,
+  "layers": [
+    {
+      "name": "Crust",
+      "grid": [
+        "##DEW",
+        "#PALE",
+        "HEIST",
+        "ACRE#",
+        "SKY##"
+      ]
+    },
+    {
+      "name": "Topsoil",
+      "grid": [
+        "##ASH",
+        "IGLOO",
+        "TALON",
+        "CLONE",
+        "HAY##"
+      ]
+    },
+    {
+      "name": "Subsoil",
+      "grid": [
+        "TEN##",
+        "EGO##",
+        "AGILE",
+        "##SAW",
+        "##EYE"
+      ]
+    },
+    {
+      "name": "Bedrock",
+      "grid": [
+        "EMU##",
+        "LENS#",
+        "MEDIA",
+        "#KELP",
+        "##ROT"
+      ]
+    },
+    {
+      "name": "Core",
+      "grid": [
+        "##PRO",
+        "#FEUD",
+        "TRADE",
+        "HERE#",
+        "EEL##"
+      ]
+    }
+  ],
+  "slots": [
+    {
+      "dir": "z",
+      "x": 3,
+      "y": 2,
+      "z": 0,
+      "len": 5,
+      "answer": "SOLID",
+      "clue": "Like a rock — one of matter's three classic states"
+    },
+    {
+      "dir": "z",
+      "x": 1,
+      "y": 2,
+      "z": 0,
+      "len": 5,
+      "answer": "EAGER",
+      "clue": "Champing at the bit, like a proverbial beaver?"
+    },
+    {
+      "dir": "z",
+      "x": 2,
+      "y": 1,
+      "z": 0,
+      "len": 5,
+      "answer": "ALONE",
+      "clue": "Solo — how Greta Garbo famously wished to be left"
+    },
+    {
+      "dir": "x",
+      "x": 2,
+      "y": 0,
+      "z": 0,
+      "len": 3,
+      "answer": "DEW",
+      "clue": "Morning droplets clinging to grass blades"
+    },
+    {
+      "dir": "x",
+      "x": 1,
+      "y": 1,
+      "z": 0,
+      "len": 4,
+      "answer": "PALE",
+      "clue": "Wan, like a ghost's complexion"
+    },
+    {
+      "dir": "x",
+      "x": 0,
+      "y": 2,
+      "z": 0,
+      "len": 5,
+      "answer": "HEIST",
+      "clue": "Ocean's Eleven job"
+    },
+    {
+      "dir": "x",
+      "x": 0,
+      "y": 3,
+      "z": 0,
+      "len": 4,
+      "answer": "ACRE",
+      "clue": "Plot of land about the size of a football field minus the end zones"
+    },
+    {
+      "dir": "x",
+      "x": 0,
+      "y": 4,
+      "z": 0,
+      "len": 3,
+      "answer": "SKY",
+      "clue": "It's falling, according to Chicken Little"
+    },
+    {
+      "dir": "y",
+      "x": 0,
+      "y": 2,
+      "z": 0,
+      "len": 3,
+      "answer": "HAS",
+      "clue": "Possesses, as talent or a cold"
+    },
+    {
+      "dir": "y",
+      "x": 1,
+      "y": 1,
+      "z": 0,
+      "len": 4,
+      "answer": "PECK",
+      "clue": "Hen's quick jab, or a light kiss on the cheek"
+    },
+    {
+      "dir": "y",
+      "x": 2,
+      "y": 0,
+      "z": 0,
+      "len": 5,
+      "answer": "DAIRY",
+      "clue": "Milk, cheese, and butter category"
+    },
+    {
+      "dir": "y",
+      "x": 3,
+      "y": 0,
+      "z": 0,
+      "len": 4,
+      "answer": "ELSE",
+      "clue": "Anything ___? (checkout counter question)"
+    },
+    {
+      "dir": "y",
+      "x": 4,
+      "y": 0,
+      "z": 0,
+      "len": 3,
+      "answer": "WET",
+      "clue": "Like fresh paint you shouldn't touch"
+    },
+    {
+      "dir": "x",
+      "x": 2,
+      "y": 0,
+      "z": 1,
+      "len": 3,
+      "answer": "ASH",
+      "clue": "What's left in the fireplace next morning"
+    },
+    {
+      "dir": "x",
+      "x": 0,
+      "y": 1,
+      "z": 1,
+      "len": 5,
+      "answer": "IGLOO",
+      "clue": "Dome home built from blocks of snow"
+    },
+    {
+      "dir": "x",
+      "x": 0,
+      "y": 2,
+      "z": 1,
+      "len": 5,
+      "answer": "TALON",
+      "clue": "An eagle's gripping claw"
+    },
+    {
+      "dir": "x",
+      "x": 0,
+      "y": 3,
+      "z": 1,
+      "len": 5,
+      "answer": "CLONE",
+      "clue": "Genetic copy — Dolly the sheep was one"
+    },
+    {
+      "dir": "x",
+      "x": 0,
+      "y": 4,
+      "z": 1,
+      "len": 3,
+      "answer": "HAY",
+      "clue": "Bale filler; make it while the sun shines"
+    },
+    {
+      "dir": "y",
+      "x": 0,
+      "y": 1,
+      "z": 1,
+      "len": 4,
+      "answer": "ITCH",
+      "clue": "Sensation a good scratch relieves"
+    },
+    {
+      "dir": "y",
+      "x": 1,
+      "y": 1,
+      "z": 1,
+      "len": 4,
+      "answer": "GALA",
+      "clue": "Black-tie fundraiser, or a crisp apple variety"
+    },
+    {
+      "dir": "y",
+      "x": 2,
+      "y": 0,
+      "z": 1,
+      "len": 5,
+      "answer": "ALLOY",
+      "clue": "Metal blend such as bronze or brass"
+    },
+    {
+      "dir": "y",
+      "x": 3,
+      "y": 0,
+      "z": 1,
+      "len": 4,
+      "answer": "SOON",
+      "clue": "Before long"
+    },
+    {
+      "dir": "y",
+      "x": 4,
+      "y": 0,
+      "z": 1,
+      "len": 4,
+      "answer": "HONE",
+      "clue": "Sharpen, as a blade or a skill"
+    },
+    {
+      "dir": "x",
+      "x": 0,
+      "y": 0,
+      "z": 2,
+      "len": 3,
+      "answer": "TEN",
+      "clue": "Perfect gymnastics score"
+    },
+    {
+      "dir": "x",
+      "x": 0,
+      "y": 1,
+      "z": 2,
+      "len": 3,
+      "answer": "EGO",
+      "clue": "It gets bruised by criticism"
+    },
+    {
+      "dir": "x",
+      "x": 0,
+      "y": 2,
+      "z": 2,
+      "len": 5,
+      "answer": "AGILE",
+      "clue": "Nimble, like a gymnast or a mountain goat"
+    },
+    {
+      "dir": "x",
+      "x": 2,
+      "y": 3,
+      "z": 2,
+      "len": 3,
+      "answer": "SAW",
+      "clue": "Carpenter's cutting tool"
+    },
+    {
+      "dir": "x",
+      "x": 2,
+      "y": 4,
+      "z": 2,
+      "len": 3,
+      "answer": "EYE",
+      "clue": "Home to iris and pupil"
+    },
+    {
+      "dir": "y",
+      "x": 0,
+      "y": 0,
+      "z": 2,
+      "len": 3,
+      "answer": "TEA",
+      "clue": "Earl Grey or oolong"
+    },
+    {
+      "dir": "y",
+      "x": 1,
+      "y": 0,
+      "z": 2,
+      "len": 3,
+      "answer": "EGG",
+      "clue": "It comes first — or does the chicken?"
+    },
+    {
+      "dir": "y",
+      "x": 2,
+      "y": 0,
+      "z": 2,
+      "len": 5,
+      "answer": "NOISE",
+      "clue": "Racket a librarian forbids"
+    },
+    {
+      "dir": "y",
+      "x": 3,
+      "y": 2,
+      "z": 2,
+      "len": 3,
+      "answer": "LAY",
+      "clue": "Set down, as bricks or cable"
+    },
+    {
+      "dir": "y",
+      "x": 4,
+      "y": 2,
+      "z": 2,
+      "len": 3,
+      "answer": "EWE",
+      "clue": "A ram's mate"
+    },
+    {
+      "dir": "x",
+      "x": 0,
+      "y": 0,
+      "z": 3,
+      "len": 3,
+      "answer": "EMU",
+      "clue": "Australia's big flightless sprinter"
+    },
+    {
+      "dir": "x",
+      "x": 0,
+      "y": 1,
+      "z": 3,
+      "len": 4,
+      "answer": "LENS",
+      "clue": "Camera part that focuses light"
+    },
+    {
+      "dir": "x",
+      "x": 0,
+      "y": 2,
+      "z": 3,
+      "len": 5,
+      "answer": "MEDIA",
+      "clue": "The press, collectively"
+    },
+    {
+      "dir": "x",
+      "x": 1,
+      "y": 3,
+      "z": 3,
+      "len": 4,
+      "answer": "KELP",
+      "clue": "Seaweed forming towering ocean forests"
+    },
+    {
+      "dir": "x",
+      "x": 2,
+      "y": 4,
+      "z": 3,
+      "len": 3,
+      "answer": "ROT",
+      "clue": "Decay, as neglected fruit will"
+    },
+    {
+      "dir": "y",
+      "x": 0,
+      "y": 0,
+      "z": 3,
+      "len": 3,
+      "answer": "ELM",
+      "clue": "A Nightmare on ___ Street"
+    },
+    {
+      "dir": "y",
+      "x": 1,
+      "y": 0,
+      "z": 3,
+      "len": 4,
+      "answer": "MEEK",
+      "clue": "Timid — they shall inherit the earth"
+    },
+    {
+      "dir": "y",
+      "x": 2,
+      "y": 0,
+      "z": 3,
+      "len": 5,
+      "answer": "UNDER",
+      "clue": "Below; six feet ___"
+    },
+    {
+      "dir": "y",
+      "x": 3,
+      "y": 1,
+      "z": 3,
+      "len": 4,
+      "answer": "SILO",
+      "clue": "Farm tower packed with grain"
+    },
+    {
+      "dir": "y",
+      "x": 4,
+      "y": 2,
+      "z": 3,
+      "len": 3,
+      "answer": "APT",
+      "clue": "Fitting, as a nickname can be"
+    },
+    {
+      "dir": "x",
+      "x": 2,
+      "y": 0,
+      "z": 4,
+      "len": 3,
+      "answer": "PRO",
+      "clue": "Expert; the opposite of a con"
+    },
+    {
+      "dir": "x",
+      "x": 1,
+      "y": 1,
+      "z": 4,
+      "len": 4,
+      "answer": "FEUD",
+      "clue": "Long-running quarrel between clans"
+    },
+    {
+      "dir": "x",
+      "x": 0,
+      "y": 2,
+      "z": 4,
+      "len": 5,
+      "answer": "TRADE",
+      "clue": "Swap of baseball cards, or a skilled craft"
+    },
+    {
+      "dir": "x",
+      "x": 0,
+      "y": 3,
+      "z": 4,
+      "len": 4,
+      "answer": "HERE",
+      "clue": "This very spot"
+    },
+    {
+      "dir": "x",
+      "x": 0,
+      "y": 4,
+      "z": 4,
+      "len": 3,
+      "answer": "EEL",
+      "clue": "Snakelike fish served as unagi"
+    },
+    {
+      "dir": "y",
+      "x": 0,
+      "y": 2,
+      "z": 4,
+      "len": 3,
+      "answer": "THE",
+      "clue": "Most common word in written English"
+    },
+    {
+      "dir": "y",
+      "x": 1,
+      "y": 1,
+      "z": 4,
+      "len": 4,
+      "answer": "FREE",
+      "clue": "Costing nothing at all"
+    },
+    {
+      "dir": "y",
+      "x": 2,
+      "y": 0,
+      "z": 4,
+      "len": 5,
+      "answer": "PEARL",
+      "clue": "An oyster's treasure"
+    },
+    {
+      "dir": "y",
+      "x": 3,
+      "y": 0,
+      "z": 4,
+      "len": 4,
+      "answer": "RUDE",
+      "clue": "Like a queue-jumper's manners"
+    },
+    {
+      "dir": "y",
+      "x": 4,
+      "y": 0,
+      "z": 4,
+      "len": 3,
+      "answer": "ODE",
+      "clue": "Poem of praise — Keats wrote one on a Grecian urn"
+    }
+  ]
+}
