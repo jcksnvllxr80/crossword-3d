@@ -189,6 +189,13 @@ export function createScene({ canvas, model, describeCell, onCellClick }) {
     pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   }
 
+  // Ghosted tiles (faded layers) stay in the scene but must not swallow
+  // clicks aimed at the tile the user can actually see through them.
+  function firstVisibleHit() {
+    return raycaster.intersectObjects(pickable)
+      .find(h => h.object.material.opacity > 0.5) ?? null;
+  }
+
   canvas.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
   canvas.addEventListener('pointerup', e => {
     if (!downAt) return;
@@ -197,7 +204,7 @@ export function createScene({ canvas, model, describeCell, onCellClick }) {
     if (moved > 6) return;
     pointerNDC(e);
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects(pickable)[0];
+    const hit = firstVisibleHit();
     if (hit) onCellClick(hit.object.userData.ci);
   });
 
@@ -205,7 +212,7 @@ export function createScene({ canvas, model, describeCell, onCellClick }) {
   canvas.addEventListener('pointermove', e => {
     pointerNDC(e);
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects(pickable)[0];
+    const hit = firstVisibleHit();
     const next = hit ? hit.object : null;
     if (next !== hovered) {
       if (hovered) hovered.userData.scaleTarget = 1;
