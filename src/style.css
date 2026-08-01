@@ -17,6 +17,7 @@
   --p0t: #FFD6EA; --p0a: #FF48B0; --p1t: #FFE0C2; --p1a: #FF6C2F;
   --p2t: #FFF3B8; --p2a: #FFE800; --p3t: #CBEED3; --p3a: #00A95C;
   --p4t: #C9DFF5; --p4a: #0078BF;
+  --p0e: #C4207E; --p1e: #B23E0A; --p2e: #8A7500; --p3e: #00703C; --p4e: #004F80;
 }
 
 :root[data-theme="dark"] {
@@ -26,6 +27,7 @@
   --p0t: #52203D; --p0a: #FF6EC0; --p1t: #4E2A14; --p1a: #FF9147;
   --p2t: #4A3F12; --p2a: #FFD91A; --p3t: #143A26; --p3a: #2FC97C;
   --p4t: #142F4A; --p4a: #4FA3E8;
+  --p0e: #FF6EC0; --p1e: #FF9147; --p2e: #FFD91A; --p3e: #2FC97C; --p4e: #4FA3E8;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -183,7 +185,7 @@ body {
 .cell2d.block { background: var(--block); border-color: var(--block); cursor: default; }
 .cell2d.in-slot { box-shadow: inset 0 0 0 2px var(--tile-accent, var(--accent)); }
 .cell2d.active { background: var(--tile-accent, var(--accent)); color: var(--sel-ink); }
-.cell2d.wrong .letter { text-shadow: 2.5px 1.5px 0 var(--tile-accent, var(--accent)); }
+.cell2d.wrong .letter { text-shadow: 2.5px 1.5px 0 var(--tile-err, var(--accent)); }
 .cell2d.active.wrong .letter { text-shadow: 2.5px 1.5px 0 var(--bg); }
 .cell2d .num {
   position: absolute; top: 2px; left: 4px;

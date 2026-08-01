@@ -47,7 +47,7 @@ export class TileTextureFactory {
       const cx = S / 2, cy = S / 2 + px * 0.03;
       if (wrong) {
         // Ink misregistration: the letter prints twice, out of register.
-        ctx.fillStyle = accent;
+        ctx.fillStyle = ink.err[themeId];
         ctx.fillText(letter, cx - 9, cy - 6);
         ctx.fillStyle = theme.tileInk;
         ctx.fillText(letter, cx + 5, cy + 3);

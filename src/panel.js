@@ -47,6 +47,7 @@ export function createPanel({ els, model, state, on }) {
 
     els.pressSheet.style.setProperty('--tile-bg', index === null ? 'var(--panel)' : `var(--p${index}t)`);
     els.pressSheet.style.setProperty('--tile-accent', index === null ? 'var(--accent)' : `var(--p${index}a)`);
+    els.pressSheet.style.setProperty('--tile-err', index === null ? 'var(--accent)' : `var(--p${index}e)`);
   }
 
   function renderControls({ axis, index }) {
