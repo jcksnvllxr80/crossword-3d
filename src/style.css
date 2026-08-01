@@ -125,16 +125,21 @@ body {
 .axis-btn.active { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .layer-tabs { display: flex; gap: 6px; align-items: center; }
 .layer-tab {
+  position: relative;
   width: 30px; height: 30px; border-radius: 50%;
   border: 1px solid var(--hairline); background: var(--panel); color: var(--ink);
   font-family: var(--font-mono); font-size: 12px; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
 }
-.layer-tab:hover { border-color: currentColor; }
+.layer-tab:hover { border-color: var(--dotc, var(--accent)); }
 .layer-tab.active { color: var(--sel-ink); border-color: transparent; }
-.layer-tab .dot {
-  width: 8px; height: 8px; border-radius: 50%; margin-left: 3px;
+.layer-tab .ink-dot {
+  position: absolute; bottom: 1px; right: 1px;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--dotc, var(--accent));
+  border: 1px solid var(--panel);
 }
+.layer-tab.active .ink-dot { display: none; }
 
 /* ---------- press sheet ---------- */
 
@@ -231,13 +236,16 @@ body {
   padding: 3px 4px; border-radius: 5px; cursor: pointer;
 }
 .clue-item:hover { background: var(--bg); }
-.clue-item.active { color: var(--accent); }
+.clue-item.active {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--tile-accent, var(--accent)) 22%, transparent);
+}
 .clue-item.done { opacity: 0.45; }
 .clue-item .tag {
   font-family: var(--font-mono); font-style: normal;
   font-size: 10.5px; color: var(--ink2); min-width: 34px; text-align: right;
 }
-.clue-item.active .tag { color: var(--accent); }
+.clue-item.active .tag { color: var(--ink); font-weight: 700; }
 
 /* ---------- victory ---------- */
 

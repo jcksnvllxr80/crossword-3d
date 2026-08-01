@@ -23,7 +23,13 @@ export function createPanel({ els, model, state, on }) {
   for (let i = 0; i < model.size; i++) {
     const btn = document.createElement('button');
     btn.className = 'layer-tab';
-    btn.textContent = String(i + 1);
+    btn.style.setProperty('--dotc', `var(--p${i}a)`);
+    const digit = document.createElement('span');
+    digit.textContent = String(i + 1);
+    const dot = document.createElement('span');
+    dot.className = 'ink-dot';
+    btn.append(digit, dot);
+    btn.setAttribute('aria-label', `Slice ${i + 1}`);
     btn.addEventListener('click', () => on.sliceSelect(i));
     els.layerTabs.appendChild(btn);
     layerBtns.push(btn);
@@ -51,7 +57,6 @@ export function createPanel({ els, model, state, on }) {
       const active = i === index;
       btn.classList.toggle('active', active);
       btn.style.background = active ? `var(--p${i}a)` : '';
-      btn.style.color = active ? 'var(--sel-ink)' : `var(--p${i}a)`;
     });
   }
 
