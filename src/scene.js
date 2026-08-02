@@ -66,7 +66,10 @@ export function createScene({ canvas, model, describeCell, onCellClick }) {
   // so GPU memory stays sane (tiles are smaller on screen anyway).
   const texSize = model.size >= 10 ? 128 : model.size >= 7 ? 192 : 256;
   const factory = new TileTextureFactory(renderer, texSize);
-  const config = { themeId: 'light', fontId: 'press', sizeIdx: 1, axis: 'z' };
+  // showBlanks: blank-spot markers default hidden so the cube reads as a
+  // floating lattice of words (and never a wall of grey pips on sparse
+  // editions); the Blanks toggle brings them back.
+  const config = { themeId: 'light', fontId: 'press', sizeIdx: 1, axis: 'z', showBlanks: false };
 
   const letterGeo = new RoundedBoxGeometry(0.94, 0.94, 0.94, 3, 0.09);
   const blockGeo = new RoundedBoxGeometry(0.52, 0.52, 0.52, 2, 0.06);
@@ -87,6 +90,7 @@ export function createScene({ canvas, model, describeCell, onCellClick }) {
     let mesh;
     if (cell.block) {
       mesh = new THREE.Mesh(blockGeo, new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0 }));
+      mesh.visible = config.showBlanks;
     } else {
       mesh = new THREE.Mesh(letterGeo, new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0 }));
       pickable.push(mesh);
@@ -128,6 +132,9 @@ export function createScene({ canvas, model, describeCell, onCellClick }) {
     const axisChanged = next.axis && next.axis !== config.axis;
     Object.assign(config, next);
     factory.clear();
+    for (const mesh of Object.values(meshes)) {
+      if (mesh.userData.cell.block) mesh.visible = config.showBlanks;
+    }
     const theme = THEMES[config.themeId];
     hemi.color.set(theme.hemiSky);
     hemi.groundColor.set(theme.hemiGround);

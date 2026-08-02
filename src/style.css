@@ -311,6 +311,7 @@ button:focus-visible, input:focus-visible {
   font-family: var(--font-mono); font-size: 13px;
   min-width: 76px; text-align: center;
 }
+.density-switch { display: flex; gap: 4px; }
 .ghost-btn.step { width: 34px; padding: 8px 0; text-align: center; font-size: 13px; }
 .shop-status {
   font-family: var(--font-clue); font-style: italic;

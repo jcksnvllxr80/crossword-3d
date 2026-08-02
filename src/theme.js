@@ -97,7 +97,9 @@ const SETTINGS_KEY = 'xw3d-settings';
 
 export function loadSettings() {
   const prefersDark = globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches;
-  const defaults = { theme: prefersDark ? 'dark' : 'light', fontId: 'press', sizeIdx: 1 };
+  // showBlanks: blank-square markers in the 3D cube are off by default so the
+  // cube reads as a lattice of words rather than a solid block.
+  const defaults = { theme: prefersDark ? 'dark' : 'light', fontId: 'press', sizeIdx: 1, showBlanks: false };
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null');
     if (!saved) return defaults;
@@ -106,6 +108,7 @@ export function loadSettings() {
       fontId: FONTS.some(f => f.id === saved.fontId) ? saved.fontId : defaults.fontId,
       sizeIdx: Number.isInteger(saved.sizeIdx) && saved.sizeIdx >= 0 && saved.sizeIdx < SIZES.length
         ? saved.sizeIdx : defaults.sizeIdx,
+      showBlanks: typeof saved.showBlanks === 'boolean' ? saved.showBlanks : defaults.showBlanks,
     };
   } catch {
     return defaults;

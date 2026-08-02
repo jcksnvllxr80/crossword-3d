@@ -16,8 +16,12 @@
 //
 // Strategy (per attempt):
 //   1. Pick through positions FIRST — distinct, spread-out (x,y) cells.
-//   2. Generate one symmetric block pattern per layer (procedural; the hand
-//      5x5 set seeds size 5), constrained to keep the through cells white.
+//   2. Generate one block pattern per layer, constrained to keep the through
+//      cells white. Density 'dense' makes symmetric, fully-checked crossword
+//      patterns (procedural; the hand 5x5 set seeds size 5). 'thin' and
+//      'medium' make sparse lattice patterns instead: floating word strips
+//      that need not touch an edge or span the grid, with unchecked cells
+//      allowed and most of the layer left blank.
 //   3. Fill each NxN layer via backtracking (MRV slot ordering) over the
 //      provider-seeded pools, honoring the through-cell letter constraints
 //      and the duplicate rules; backtrack across layers when a layer proves
@@ -430,11 +434,145 @@ function makePattern(n, rng, whiteSet) {
   return rowsOf();
 }
 
-// Public pattern factory. Returns `count` symmetric legal patterns for the
-// given size. Options (both optional): count (default = size, one per
-// layer), whiteCells — [{x, y}] that must stay white in every pattern.
-export function makePatterns(size, rng, { count = size, whiteCells = [] } = {}) {
+// ---------------------------------------------------------------------------
+// Sparse "lattice" patterns for the thin/medium densities. Words are placed
+// as floating strips: any row/column, any start, length 3..maxRun — nothing
+// is anchored to an edge and most rows/columns carry no word at all.
+// Unchecked cells (in only one word) are allowed; what is NOT allowed is a
+// maximal run of exactly 2 (a two-letter slot no pool can fill), a run past
+// the pool cap, or a white cell in no run at all (an uncluable letter).
+// ---------------------------------------------------------------------------
+
+// Target fraction of an NxN layer that holds letters, per density. Dense
+// uses the classic block-carved patterns (~80-85% white) instead.
+export const DENSITY_WHITE_FRAC = { thin: 0.3, medium: 0.52 };
+
+function sparseLegal(rows, n, maxRun) {
+  const covered = new Array(n * n).fill(false);
+  for (let y = 0; y < n; y++) {
+    let x = 0;
+    while (x < n) {
+      if (rows[y][x] === '#') { x++; continue; }
+      const s = x;
+      while (x < n && rows[y][x] !== '#') x++;
+      const len = x - s;
+      if (len === 2 || len > maxRun) return false;
+      if (len >= 3) for (let i = s; i < x; i++) covered[y * n + i] = true;
+    }
+  }
+  for (let x = 0; x < n; x++) {
+    let y = 0;
+    while (y < n) {
+      if (rows[y][x] === '#') { y++; continue; }
+      const s = y;
+      while (y < n && rows[y][x] !== '#') y++;
+      const len = y - s;
+      if (len === 2 || len > maxRun) return false;
+      if (len >= 3) for (let i = s; i < y; i++) covered[i * n + x] = true;
+    }
+  }
+  for (let i = 0; i < n * n; i++) {
+    if (rows[Math.floor(i / n)][i % n] !== '#' && !covered[i]) return false;
+  }
+  return true;
+}
+
+// One sparse pattern, or null when the strips would not settle (caller
+// retries / fails the attempt). whiteCells must each end up covered by at
+// least one strip so every through cell keeps an in-layer crossing.
+function trySparsePattern(n, rng, whiteCells, targetFrac) {
+  const maxRun = maxRunFor(n);
+  const maxLen = Math.min(n, maxRun);
+  const g = Array.from({ length: n }, () => new Array(n).fill('#'));
+  const rowsOf = () => g.map((r) => r.join(''));
+  const randLen = () => 3 + Math.floor(rng() * (maxLen - 2));
+
+  const tryStrip = (x, y, vert, len) => {
+    const dx = vert ? 0 : 1, dy = vert ? 1 : 0;
+    if (x < 0 || y < 0 || x + dx * (len - 1) >= n || y + dy * (len - 1) >= n) return false;
+    const undo = [];
+    for (let i = 0; i < len; i++) {
+      const cx = x + dx * i, cy = y + dy * i;
+      if (g[cy][cx] === '#') { g[cy][cx] = '.'; undo.push([cx, cy]); }
+    }
+    if (undo.length === 0 || !sparseLegal(rowsOf(), n, maxRun)) {
+      for (const [cx, cy] of undo) g[cy][cx] = '#';
+      return false;
+    }
+    return true;
+  };
+
+  // A strip through (px,py) at a random offset — the through cells (and
+  // later, crossing anchors) need not sit at a word's first letter.
+  const tryThrough = (px, py) => {
+    const vert = rng() < 0.5;
+    const len = randLen();
+    const off = Math.floor(rng() * len);
+    return tryStrip(vert ? px : px - off, vert ? py - off : py, vert, len);
+  };
+
+  for (const c of whiteCells) {
+    if (g[c.y][c.x] === '.') continue; // an earlier strip already covers it
+    let placed = false;
+    for (let t = 0; t < 60 && !placed; t++) placed = tryThrough(c.x, c.y);
+    if (!placed) return null;
+  }
+
+  const target = Math.max(3, Math.round(n * n * targetFrac));
+  const whites = () => {
+    const out = [];
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) if (g[y][x] === '.') out.push({ x, y });
+    }
+    return out;
+  };
+  let attempts = 40 * n;
+  let count = whites().length;
+  while (count < target && attempts-- > 0) {
+    const w = whites();
+    let placed;
+    if (w.length > 0 && rng() < 0.7) {
+      // Bias toward crossing an existing word — that is what makes the
+      // floating strips read as one lattice instead of confetti.
+      const a = w[Math.floor(rng() * w.length)];
+      placed = tryThrough(a.x, a.y);
+    } else {
+      const vert = rng() < 0.5;
+      const len = randLen();
+      const x = Math.floor(rng() * (vert ? n : n - len + 1));
+      const y = Math.floor(rng() * (vert ? n - len + 1 : n));
+      placed = tryStrip(x, y, vert, len);
+    }
+    if (placed) count = whites().length;
+  }
+  return rowsOf();
+}
+
+function makeSparsePattern(n, rng, whiteCells, targetFrac) {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const rows = trySparsePattern(n, rng, whiteCells, targetFrac);
+    if (rows) return rows;
+  }
+  return null;
+}
+
+// Public pattern factory. Returns `count` legal patterns for the given size,
+// or null when a sparse density cannot settle (dense never returns null).
+// Options (all optional): count (default = size, one per layer), whiteCells
+// — [{x, y}] that must stay white in every pattern — and density ('thin' |
+// 'medium' | 'dense', default 'dense').
+export function makePatterns(size, rng, { count = size, whiteCells = [], density = 'dense' } = {}) {
   const n = size;
+  if (density !== 'dense') {
+    const frac = DENSITY_WHITE_FRAC[density];
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      const rows = makeSparsePattern(n, rng, whiteCells, frac);
+      if (!rows) return null;
+      out.push(rows);
+    }
+    return out;
+  }
   const whiteSet = new Set(whiteCells.map((c) => `${c.x},${c.y}`));
   const out = [];
   if (n === 5) {
@@ -840,8 +978,9 @@ function pickPositions(n, count, rng) {
   return null;
 }
 
-// allowed.get("x,y") = letters that at least one across word and one down
-// word of the pool can supply at that cell of the given pattern.
+// allowed.get("x,y") = letters the pool can supply at that cell of the given
+// pattern — the intersection over the runs covering it. Sparse patterns have
+// unchecked cells covered by a single run; then that run's letters decide.
 function allowedMap(pattern, n, store) {
   const { across, down } = gridRuns(pattern, n);
   const map = new Map();
@@ -850,11 +989,16 @@ function allowedMap(pattern, n, store) {
       if (pattern[y][x] === '#') continue;
       const a = across.find((r) => r.y === y && x >= r.x && x < r.x + r.len);
       const d = down.find((r) => r.x === x && y >= r.y && y < r.y + r.len);
-      const set = new Set();
-      const aLetters = store.lettersAtOf(store.getPool(a.len))[x - a.x];
-      const dLetters = store.lettersAtOf(store.getPool(d.len))[y - d.y];
-      for (const L of aLetters) {
-        if (dLetters.has(L)) set.add(L);
+      const aLetters = a ? store.lettersAtOf(store.getPool(a.len))[x - a.x] : null;
+      const dLetters = d ? store.lettersAtOf(store.getPool(d.len))[y - d.y] : null;
+      let set;
+      if (aLetters && dLetters) {
+        set = new Set();
+        for (const L of aLetters) {
+          if (dLetters.has(L)) set.add(L);
+        }
+      } else {
+        set = new Set(aLetters ?? dLetters ?? []);
       }
       map.set(`${x},${y}`, set);
     }
@@ -908,13 +1052,14 @@ const maxTriesFor = (n) => (n >= 10 ? 3 : 12);
 // When a layer proves unfillable, the previous layer is undone and refilled
 // differently. After the last layer every position holds a realized word.
 async function generateAttempt(ctx, throughCount) {
-  const { n, rng, store, dupGlobal, progress, attempt, deadline } = ctx;
+  const { n, rng, store, dupGlobal, progress, attempt, deadline, density } = ctx;
 
   const positions = pickPositions(n, throughCount, rng);
   if (!positions) return null;
   progress('through', { attempt, count: throughCount, positions });
 
-  const patterns = makePatterns(n, rng, { count: n, whiteCells: positions });
+  const patterns = makePatterns(n, rng, { count: n, whiteCells: positions, density });
+  if (!patterns) return null; // sparse strips would not settle — fresh attempt
   progress('patterns', { attempt, patterns });
 
   // Seed a pool for every run length these patterns need.
@@ -1001,6 +1146,10 @@ async function generateAttempt(ctx, throughCount) {
 //   size       — cube edge length, integer 3..15.
 //   seed       — 32-bit integer for reproducible output (defaults to 1).
 //   provider   — { async wordsMatching(pattern) }, required (see header).
+//   density    — 'thin' | 'medium' | 'dense' (default 'dense'). Dense fills
+//                classic fully-checked crossword layers; thin and medium
+//                place sparse floating word strips instead (see the sparse
+//                pattern section above).
 //   onProgress — optional ({ stage, detail }) callback; stages are
 //                'through', 'patterns', 'layer', 'clues'.
 //   deadlineMs — hard wall-clock cap (default 240000); generation NEVER
@@ -1012,10 +1161,13 @@ async function generateAttempt(ctx, throughCount) {
 // schema src/data/puzzle.json uses. The caller sets title and layer names.
 // Throws Error('generation failed') when the retry budget or the deadline
 // is exhausted.
-export async function generatePuzzle({ size = 5, seed, provider, onProgress, deadlineMs = 240000 } = {}) {
+export async function generatePuzzle({ size = 5, seed, provider, onProgress, deadlineMs = 240000, density = 'dense' } = {}) {
   const n = size;
   if (!Number.isInteger(n) || n < 3 || n > 15) {
     throw new Error(`unsupported size ${size} (must be an integer 3..15)`);
+  }
+  if (density !== 'dense' && !(density in DENSITY_WHITE_FRAC)) {
+    throw new Error(`unsupported density ${density} (must be thin, medium, or dense)`);
   }
   if (!provider || typeof provider.wordsMatching !== 'function') {
     throw new Error('a provider with wordsMatching(pattern) is required');
@@ -1033,7 +1185,7 @@ export async function generatePuzzle({ size = 5, seed, provider, onProgress, dea
     if (throughPool.words.length === 0) throw new Error('generation failed');
 
     const dupGlobal = n <= 9;
-    const ctx = { n, rng, store, dupGlobal, progress, attempt: 0, deadline };
+    const ctx = { n, rng, store, dupGlobal, progress, attempt: 0, deadline, density };
     const phases = phasesFor(n);
     for (let pi = 0; pi < phases.length; pi++) {
       // Soft time slice per through-count phase (the last phase gets all

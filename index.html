@@ -42,6 +42,9 @@
         <div class="slice-controls">
           <div class="axis-switch" id="axis-switch" role="group" aria-label="Slice direction"></div>
           <div class="layer-tabs" id="layer-tabs" role="group" aria-label="Layer"></div>
+          <div>
+            <button class="axis-btn" id="blanks-toggle" aria-pressed="false" title="Show the blank squares as markers in the cube">Blanks</button>
+          </div>
         </div>
       </section>
 
@@ -72,6 +75,10 @@
             <button class="ghost-btn step" id="size-down" aria-label="Smaller cube">−</button>
             <span class="shop-size" id="shop-size">5×5×5</span>
             <button class="ghost-btn step" id="size-up" aria-label="Bigger cube">+</button>
+          </div>
+          <div class="shop-row">
+            <span class="control-label">Fill</span>
+            <div class="density-switch" id="density-switch" role="group" aria-label="Word density"></div>
           </div>
           <div class="shop-row">
             <button class="ink-btn" id="print-new">Print a new edition</button>

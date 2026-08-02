@@ -59,6 +59,15 @@ so fresh editions need an internet connection. The curated *No. 001 — Core
 Sample* is always one click away via "Return to No. 001". Bigger cubes take
 noticeably longer to print; that's the constraint solver earning its keep.
 
+A **Fill** selector picks how compact each edition is. **Dense** is the
+classic packed crossword. **Thin** and **Medium** print sparse lattices
+instead: words float anywhere in a layer (no edge anchoring, any length
+from 3 up), unchecked letters are allowed, and most rows and columns stay
+empty — the cube becomes an open 3D structure of crossing words. Blank
+squares aren't drawn in the cube by default (a **Blanks** toggle under the
+axis switch brings the markers back), so sparse editions spin as airy
+lattices of type rather than a solid block.
+
 ## Puzzle data
 
 The puzzle lives in `src/data/puzzle.json`: five 5×5 grids (`#` = block) plus

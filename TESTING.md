@@ -18,7 +18,10 @@ npx vitest         # watch mode
 - **Unit tests** (`test/*.test.js`) — the puzzle model in `src/puzzle.js` is
   pure logic (run derivation, numbering, slice math, player state) and is
   covered directly. The deterministic Sator-square placeholder
-  (`src/placeholder-puzzle.js`) doubles as a fixture.
+  (`src/placeholder-puzzle.js`) doubles as a fixture. The generator core
+  (`src/gen/core.js`) is seeded-deterministic: `test/gen.test.js` checks
+  pattern legality per density (thin/medium sparse lattices, dense classic)
+  and generates whole cubes end-to-end over the offline `LocalProvider`.
 - **Data validation** (`npm run validate`) — structural rules R1–R9 for
   `src/data/puzzle.json` (grid shape, fully-checked runs, connectivity,
   slot/answer consistency, through words, clue hygiene).

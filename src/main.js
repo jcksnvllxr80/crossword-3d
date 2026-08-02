@@ -41,6 +41,8 @@ const els = {
   shopSize: document.getElementById('shop-size'),
   sizeDown: document.getElementById('size-down'),
   sizeUp: document.getElementById('size-up'),
+  densitySwitch: document.getElementById('density-switch'),
+  blanksToggle: document.getElementById('blanks-toggle'),
   printNew: document.getElementById('print-new'),
   returnCurated: document.getElementById('return-curated'),
   shopStatus: document.getElementById('shop-status'),
@@ -95,7 +97,7 @@ const scene = createScene({
   },
   onCellClick: ci => selectCell(ci, { toggle: true }),
 });
-scene.setConfig({ themeId: settings.theme, fontId: settings.fontId, sizeIdx: settings.sizeIdx, axis: sel.axis });
+scene.setConfig({ themeId: settings.theme, fontId: settings.fontId, sizeIdx: settings.sizeIdx, axis: sel.axis, showBlanks: settings.showBlanks });
 
 const panel = createPanel({
   els, model, state,
@@ -383,6 +385,20 @@ function renderFontBtns() {
 }
 renderFontBtns();
 
+// Blank-square markers in the cube: off by default so the cube reads as a
+// floating lattice of words you can spin and click straight into.
+function renderBlanksToggle() {
+  els.blanksToggle.classList.toggle('active', settings.showBlanks);
+  els.blanksToggle.setAttribute('aria-pressed', String(settings.showBlanks));
+}
+els.blanksToggle.addEventListener('click', () => {
+  settings.showBlanks = !settings.showBlanks;
+  saveSettings(settings);
+  renderBlanksToggle();
+  scene.setConfig({ showBlanks: settings.showBlanks });
+});
+renderBlanksToggle();
+
 els.sizeSlider.value = String(settings.sizeIdx);
 els.picaReadout.textContent = `${SIZES[settings.sizeIdx]} pt`;
 els.sizeSlider.setAttribute('aria-valuetext', `${SIZES[settings.sizeIdx]} pt`);
@@ -419,10 +435,42 @@ let shopSize = (() => {
 })();
 let printing = false;
 
+// How much of each layer carries words: thin/medium print sparse floating
+// strips (a lattice you can see through), dense is a classic packed grid.
+const DENSITIES = [
+  { id: 'thin', title: 'Sparse lattice — the fewest words' },
+  { id: 'medium', title: 'Roomy — lighter than a newspaper grid' },
+  { id: 'dense', title: 'Classic packed crossword' },
+];
+let shopDensity = (() => {
+  const saved = localStorage.getItem('xw3d-shop-density');
+  return DENSITIES.some(d => d.id === saved) ? saved : 'medium';
+})();
+const densityBtns = DENSITIES.map(d => {
+  const btn = document.createElement('button');
+  btn.className = 'axis-btn';
+  btn.textContent = d.id;
+  btn.title = d.title;
+  btn.setAttribute('aria-pressed', 'false');
+  btn.addEventListener('click', () => {
+    shopDensity = d.id;
+    try { localStorage.setItem('xw3d-shop-density', d.id); } catch { /* fine */ }
+    renderShop();
+  });
+  els.densitySwitch.appendChild(btn);
+  return btn;
+});
+
 function renderShop() {
   els.shopSize.textContent = `${shopSize}×${shopSize}×${shopSize}`;
   els.sizeDown.disabled = printing || shopSize <= 3;
   els.sizeUp.disabled = printing || shopSize >= 15;
+  densityBtns.forEach((btn, i) => {
+    const active = DENSITIES[i].id === shopDensity;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+    btn.disabled = printing;
+  });
   els.printNew.disabled = printing;
   els.printCancel.hidden = !printing;
   els.returnCurated.hidden = !isEdition || printing;
@@ -490,7 +538,7 @@ els.printNew.addEventListener('click', () => {
   worker.onerror = err => {
     fail(err.message || 'the press broke');
   };
-  worker.postMessage({ size: shopSize, seed });
+  worker.postMessage({ size: shopSize, seed, density: shopDensity });
 });
 
 els.printCancel.addEventListener('click', () => {

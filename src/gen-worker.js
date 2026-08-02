@@ -7,7 +7,7 @@ import { generatePuzzle } from './gen/core.js';
 import { createDatamuseProvider } from './gen/datamuse-provider.js';
 
 self.onmessage = async e => {
-  const { size, seed } = e.data;
+  const { size, seed, density } = e.data;
   try {
     const provider = createDatamuseProvider({
       onLookup: ({ pattern, words, ms, total }) => {
@@ -20,6 +20,7 @@ self.onmessage = async e => {
     const puzzle = await generatePuzzle({
       size,
       seed,
+      density,
       provider,
       // Big cubes make thousands of dictionary lookups — give them longer.
       deadlineMs: size >= 10 ? 540000 : 240000,
